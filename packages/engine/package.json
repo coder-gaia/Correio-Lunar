@@ -1,0 +1,9 @@
+{
+  "name": "@correio-lunar/engine",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "test": "node --test"
+  }
+}

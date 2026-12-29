@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 104" fill="none" stroke="#ab493a">
+  <g stroke-width="2.4">
+    <path id="wave" d="M2 37q10-8 22 0t24 0t24 0t24 0"/>
+    <use href="#wave" y="10"/><use href="#wave" y="20"/><use href="#wave" y="30"/>
+    <circle cx="138" cy="52" r="49"/>
+    <circle cx="138" cy="52" r="43" stroke-width="1.3" stroke-dasharray="2 3"/>
+    <circle cx="138" cy="52" r="35"/>
+  </g>
+  <g stroke="none" fill="#ab493a">
+    <path d="M139 30a22 22 0 1 0 20 30 20 20 0 0 1-20-30Z"/>
+    <path id="spark" d="m152 31 2 8 7 2-7 2-2 8-2-8-7-2 7-2Z"/>
+    <use href="#spark" transform="translate(76 33) scale(.5)"/>
+  </g>
+</svg>
