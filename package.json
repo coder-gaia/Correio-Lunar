@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "npm run dev --workspace @correio-lunar/web",
-    "test": "npm test --workspace @correio-lunar/engine",
+    "test": "npm test --workspaces",
     "build": "tsc --noEmit && npm run build --workspace @correio-lunar/web",
     "check": "npm test && npm run build",
     "preview": "npm run preview --workspace @correio-lunar/web"

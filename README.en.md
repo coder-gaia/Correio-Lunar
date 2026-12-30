@@ -4,7 +4,7 @@
 
 A delivery game set between moons, played in your browser. Aim at the flag, choose your launch power and use one mid-flight adjustment to land the parcel.
 
-**The first delivery is playable.** At Aurora Station, land the parcel on the striped pad across the gap. If you miss, a dotted trail shows the last attempt until you launch again. Two more routes and local saves are still in development.
+**The first delivery is playable.** At Aurora Station, land the parcel on the striped pad across the gap. If you miss, a dotted trail shows the last attempt until you launch again. Two more routes are still in development.
 
 ## Run on Windows
 
@@ -30,7 +30,15 @@ Use the keyboard or tap the on-screen buttons.
 | Enter / Esc | Pause or resume |
 | L | Switch between Portuguese and English |
 
-After the **Delivered** stamp, press **Z** to replay with the initial settings.
+After the **Delivered** stamp, press **Z** to replay with the initial settings. Switching tabs pauses the game and releases held controls. Choose **Resume** to continue the flight.
+
+## Local saves
+
+The browser saves stamps, language and separate music and effects preferences in `localStorage` under `correio-lunar:save:v1`. Both audio switches are on the pause screen. The game is still silent.
+
+Reloading returns you to the title screen with your stamps. It discards any flight in progress. Use the same browser and address, including the port. Clearing site data erases progress.
+
+If storage is blocked, full or contains invalid data, the game warns you that changes in this session will be lost on reload. You can keep playing.
 
 ## Verify
 
@@ -39,7 +47,7 @@ npm.cmd run check
 npm.cmd run preview
 ```
 
-The first command tests navigation, animation and flight physics, checks types and builds the static site in `apps/web/dist`. The second serves that build locally.
+The first command tests navigation, animation, flight physics and saves, checks types and builds the static site in `apps/web/dist`. The second serves that build locally.
 
 ## Structure
 

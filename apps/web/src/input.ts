@@ -58,6 +58,12 @@ export function bindInput(current: () => State, send: (action: Action, direction
   })
   window.addEventListener('keyup', event => release(event.code))
 
+  // A fast swipe on the pad can suppress the next tap, even with touch-action: none.
+  // Pointer events already handle these buttons. Keep native touch gestures elsewhere.
+  document.querySelector('.controls')!.addEventListener('touchstart', event => {
+    if (event.cancelable) event.preventDefault()
+  }, { passive: false })
+
   for (const button of buttons) {
     const input = button.dataset.input as Input
     button.addEventListener('pointerdown', event => {

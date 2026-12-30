@@ -4,7 +4,7 @@
 
 Um jogo de entregas entre luas, direto no navegador. Mire na bandeira, escolha a força do lançamento e use um único ajuste em pleno voo para acertar a entrega.
 
-**A primeira entrega já está jogável.** Na Agência Aurora, acerte a plataforma listrada da outra lua. Se errar, os pontos marcam o caminho da última tentativa até o próximo lançamento. As outras duas rotas e o salvamento local ainda estão em desenvolvimento.
+**A primeira entrega já está jogável.** Na Agência Aurora, acerte a plataforma listrada da outra lua. Se errar, os pontos marcam o caminho da última tentativa até o próximo lançamento. As outras duas rotas ainda estão em desenvolvimento.
 
 ## Rodar no Windows
 
@@ -30,7 +30,15 @@ Use o teclado ou toque nos botões da tela.
 | Enter / Esc | Pausar ou continuar |
 | L | Alternar entre português e inglês |
 
-Depois do carimbo **Entregue**, pressione **Z** para jogar de novo com os valores iniciais.
+Depois do carimbo **Entregue**, pressione **Z** para jogar de novo com os valores iniciais. Se você mudar de aba, o jogo pausa e solta os controles. Use **Continuar** para retomar o voo.
+
+## Salvamento local
+
+O navegador salva os carimbos, o idioma e as preferências de música e efeitos em `localStorage`, na chave `correio-lunar:save:v1`. Os dois ajustes de áudio ficam na pausa. O jogo ainda não tem som.
+
+Ao recarregar, você volta à tela inicial com os carimbos conquistados. O voo em andamento é descartado. Use o mesmo navegador e endereço, inclusive a porta. Limpar os dados do site apaga o progresso.
+
+Se o armazenamento estiver bloqueado, cheio ou com dados inválidos, um aviso indica que o progresso da sessão será perdido ao recarregar. Você pode continuar jogando.
 
 ## Verificar
 
@@ -39,7 +47,7 @@ npm.cmd run check
 npm.cmd run preview
 ```
 
-O primeiro comando testa a navegação, a animação e a física do voo, verifica os tipos e gera o site estático em `apps/web/dist`. O segundo serve esse build localmente.
+O primeiro comando testa a navegação, a animação, a física do voo e o salvamento, verifica os tipos e gera o site estático em `apps/web/dist`. O segundo serve esse build localmente.
 
 ## Estrutura
 

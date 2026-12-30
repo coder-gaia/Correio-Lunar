@@ -33,7 +33,23 @@ test('one extra step of power lands on the pad without a nudge', () => {
   assert.equal(phase, 'delivered')
   assert.ok(parcel.x >= pad.left && parcel.x <= pad.right)
   assert.equal(nudge, null)
-  assert.deepEqual(update(result, 'retry'), stronger)
+  assert.deepEqual(update(result, 'retry').round, stronger.round)
+})
+
+test('a landing awards one permanent stamp, including across retries and replays', () => {
+  const flight = update(update(aim, 'up'), 'launch')
+  const delivered = advance(flight)
+  assert.deepEqual(delivered.profile.completedRoutes, ['aurora'])
+  assert.equal(advance(flight, delivered.round.ticks - 1).profile, initialState.profile)
+  const retry = update(delivered, 'retry')
+  const again = advance(update(retry, 'launch'))
+  assert.equal(again.round.phase, 'delivered')
+  assert.equal(again.profile, delivered.profile)
+  const home = update(update(again, 'pause'), 'back')
+  assert.equal(home.profile, delivered.profile)
+  const miss = advance(update(update(home, 'launch'), 'launch'))
+  assert.equal(miss.round.phase, 'miss')
+  assert.equal(miss.profile, delivered.profile)
 })
 
 test('the default throw hits the cliff and its trail survives until the next launch', () => {
@@ -86,7 +102,7 @@ test('retry clears motion, trace and spent nudge during flight', () => {
 test('pause and language changes preserve the shot and its nudge', () => {
   const flight = update(advance(update(aim, 'launch'), TICKS_PER_SECOND), 'launch')
   const english = update(flight, 'language')
-  assert.equal(english.language, 'en')
+  assert.equal(english.profile.language, 'en')
   assert.deepEqual(english.round, flight.round)
   const paused = update(english, 'pause')
   assert.equal(paused.screen, 'paused')

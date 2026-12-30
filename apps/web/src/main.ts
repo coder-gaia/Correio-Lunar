@@ -7,28 +7,42 @@ import {
 } from '@correio-lunar/engine'
 import { copy, promptFor } from './copy'
 import { bindInput } from './input'
+import { openSave } from './save'
 import { createScene } from './scene'
 
 const main = document.querySelector('main')!
 const canvas = document.querySelector('canvas')!
 const byId = (id: string) => document.getElementById(id)!
 const keys = [['←', '→'], ['↑', '↓'], ['Z'], ['X'], ['Enter']]
-let state: State = initialState
+const save = openSave()
+let state: State = { ...initialState, profile: save.profile }
 
 function renderMenu() {
-  const text = copy[state.language]
+  const text = copy[state.profile.language]
   const title = state.screen === 'title'
   const paused = state.screen === 'paused'
-  byId('action').textContent = title ? text.play : paused ? text.resume : text.back
+  const completed = state.profile.completedRoutes.includes('aurora')
+  const play = completed ? text.launch.delivered : text.play
+  byId('action').textContent = title ? play : paused ? text.resume : text.back
   byId('action').setAttribute('aria-keyshortcuts', title ? 'Z' : paused ? 'Enter' : 'X Escape')
   byId('guide').textContent = text.guide
   byId('menu').textContent = text.menu
+  byId('save-warning').hidden = save.persistent
+  byId('save-warning').textContent = text.saveWarning
   if (title) {
+    const stamp = completed ? `<span id="completion">${text.prompts.delivered}</span>` : ''
     byId('details').innerHTML = `
-      <p class="route">${text.route}</p>
+      <p class="route">${text.route}${stamp}</p>
       <h2>${text.destination}</h2>
       <p class="goal">${text.goal}</p>`
     return
+  }
+  if (paused) {
+    for (const setting of ['music', 'effects'] as const) {
+      byId(setting).textContent = text[setting]
+      byId(setting).setAttribute('aria-checked', String(state.profile[setting]))
+    }
+    byId('sound-note').textContent = text.soundNote
   }
   const rows = text.controls.map((label, index) => {
     const buttons = keys[index].map(key => `<kbd>${key}</kbd>`).join(' ')
@@ -41,11 +55,11 @@ function renderMenu() {
 }
 
 function renderRound(round: Round) {
-  const text = copy[state.language]
+  const text = copy[state.profile.language]
   const { angle, power, phase, nudge } = round
   main.dataset.phase = phase
   main.dataset.nudged = String(Boolean(nudge))
-  byId('route').textContent = text.route
+  byId('route').textContent = save.persistent ? text.route : text.temporary
   byId('destination').textContent = text.destination
   byId('pause').textContent = text.pause
   byId('angle-label').textContent = text.angle
@@ -64,9 +78,9 @@ function renderRound(round: Round) {
 }
 
 function render() {
-  const text = copy[state.language]
+  const text = copy[state.profile.language]
   main.dataset.screen = state.screen
-  document.documentElement.lang = state.language
+  document.documentElement.lang = state.profile.language
   document.title = `Correio Lunar | ${text.title}`
   canvas.setAttribute('aria-label', 'round' in state ? text.scene : text.image)
   byId('language').setAttribute('aria-label', text.language)
@@ -74,19 +88,25 @@ function render() {
   else renderMenu()
 }
 
-function dispatch(action: Action, direction?: Direction) {
-  const next = update(state, action, direction)
+function transition(next: State, refresh = true) {
   if (next === state) return
   if (next.screen !== state.screen) clearInput()
+  if (next.profile !== state.profile) save.write(next.profile)
   state = next
-  render()
+  if (refresh) render()
+}
+
+function dispatch(action: Action, direction?: Direction) {
+  transition(update(state, action, direction))
 }
 
 const clearInput = bindInput(() => state, dispatch)
-byId('language').onclick = event => {
-  // A pointer click shouldn't capture the next Enter shortcut.
-  if (event.detail > 0) byId('language').blur()
-  dispatch('language')
+for (const setting of ['language', 'music', 'effects'] as const) {
+  byId(setting).onclick = event => {
+    // A pointer click shouldn't capture the next Enter shortcut.
+    if (event.detail > 0) byId(setting).blur()
+    dispatch(setting)
+  }
 }
 byId('guide').onclick = () => dispatch('guide')
 byId('menu').onclick = () => dispatch('back')
@@ -111,11 +131,9 @@ async function start() {
     while (elapsed >= interval) {
       elapsed -= interval
       frame++
-      const previousState = state
-      state = step(state)
-      if (previousState !== state && state.screen === 'play' && state.round.phase !== 'flight') {
-        renderRound(state.round)
-      }
+      const next = step(state)
+      // While the parcel moves, only the canvas changes.
+      transition(next, next.screen === 'play' && next.round.phase !== 'flight')
     }
     const animationFrame = reduced.matches ? 0 : frame
     if (state !== lastDrawn || animationFrame !== lastFrame) {
