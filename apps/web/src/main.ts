@@ -1,93 +1,132 @@
 import '@fontsource-variable/space-grotesk'
 import '@fontsource/space-mono/latin-700.css'
 import './style.css'
-import { initialState, update, type Action } from '@correio-lunar/engine'
-import { startTitle } from './title'
+import {
+  initialState, step, TICKS_PER_SECOND, update,
+  type Action, type Direction, type Round, type State,
+} from '@correio-lunar/engine'
+import { copy, promptFor } from './copy'
+import { bindInput } from './input'
+import { createScene } from './scene'
 
-const copy = {
-  'pt-BR': {
-    image: 'Uma carta flutua entre a agência postal e uma lua.',
-    language: 'Switch to English',
-    route: 'Rota 01 / 03',
-    destination: 'Agência Aurora',
-    goal: 'Mire na bandeira e lance a encomenda. Em pleno voo, você pode ajustar a trajetória uma única vez.',
-    status: 'Primeira entrega em desenvolvimento',
-    guide: 'Como jogar',
-    back: 'Voltar',
-    controls: ['Mudar o ângulo', 'Regular a força', 'Lançar', 'Tentar de novo', 'Pausar e ver dica'],
-    tip: 'No ar, toque em <kbd>Z</kbd> para subir ou segure uma seta e toque em <kbd>Z</kbd> para desviar.',
-  },
-  en: {
-    image: 'An envelope floats between a post office and a moon.',
-    language: 'Mudar para português',
-    route: 'Route 01 / 03',
-    destination: 'Aurora Station',
-    goal: 'Aim at the flag and launch the parcel. You get one chance to adjust its path in flight.',
-    status: 'First delivery in development',
-    guide: 'How to play',
-    back: 'Back',
-    controls: ['Adjust angle', 'Set power', 'Launch', 'Retry', 'Pause and see hint'],
-    tip: 'In flight, tap <kbd>Z</kbd> to go up, or hold an arrow key and tap <kbd>Z</kbd> to steer.',
-  },
-}
-
-const keys = [['←', '→'], ['↑', '↓'], ['Z'], ['X'], ['Enter']]
 const main = document.querySelector('main')!
 const canvas = document.querySelector('canvas')!
-const details = document.querySelector('#details')!
-const language = document.querySelector<HTMLButtonElement>('#language')!
-const action = document.querySelector<HTMLButtonElement>('#action')!
-let state = initialState
+const byId = (id: string) => document.getElementById(id)!
+const keys = [['←', '→'], ['↑', '↓'], ['Z'], ['X'], ['Enter']]
+let state: State = initialState
 
-function render() {
+function renderMenu() {
   const text = copy[state.language]
-  const guide = state.screen === 'guide'
-  main.dataset.screen = state.screen
-  document.documentElement.lang = state.language
-  document.title = state.language === 'pt-BR'
-    ? 'Correio Lunar | Entregas entre luas'
-    : 'Correio Lunar | Deliveries between moons'
-  canvas.setAttribute('aria-label', text.image)
-  language.setAttribute('aria-label', text.language)
-  action.textContent = guide ? text.back : text.guide
-  action.setAttribute('aria-keyshortcuts', guide ? 'X Escape' : 'Z')
-
-  if (guide) {
-    const rows = text.controls.map((label, index) => {
-      const buttons = keys[index].map(key => `<kbd>${key}</kbd>`).join(' ')
-      return `<li><span>${label}</span><span>${buttons}</span></li>`
-    })
-    details.innerHTML = `
-      <h2>${text.guide}</h2>
-      <ul>${rows.join('')}</ul>
-      <p class="tip">${text.tip}</p>`
-  } else {
-    details.innerHTML = `
+  const title = state.screen === 'title'
+  const paused = state.screen === 'paused'
+  byId('action').textContent = title ? text.play : paused ? text.resume : text.back
+  byId('action').setAttribute('aria-keyshortcuts', title ? 'Z' : paused ? 'Enter' : 'X Escape')
+  byId('guide').textContent = text.guide
+  byId('menu').textContent = text.menu
+  if (title) {
+    byId('details').innerHTML = `
       <p class="route">${text.route}</p>
       <h2>${text.destination}</h2>
-      <p class="goal">${text.goal}</p>
-      <p class="status">${text.status}</p>`
+      <p class="goal">${text.goal}</p>`
+    return
+  }
+  const rows = text.controls.map((label, index) => {
+    const buttons = keys[index].map(key => `<kbd>${key}</kbd>`).join(' ')
+    return `<li><span>${label}</span><span>${buttons}</span></li>`
+  })
+  byId('details').innerHTML = `
+    <h2>${paused ? text.paused : text.guide}</h2>
+    <ul>${rows.join('')}</ul>
+    <p class="tip">${text.tip}</p>`
+}
+
+function renderRound(round: Round) {
+  const text = copy[state.language]
+  const { angle, power, phase, nudge } = round
+  main.dataset.phase = phase
+  main.dataset.nudged = String(Boolean(nudge))
+  byId('route').textContent = text.route
+  byId('destination').textContent = text.destination
+  byId('pause').textContent = text.pause
+  byId('angle-label').textContent = text.angle
+  byId('power-label').textContent = text.power
+  byId('angle').textContent = `${angle}°`
+  byId('power').textContent = `${power}/10`
+  byId('meter').style.setProperty('--power', `${power * 10}%`)
+  const message = text.prompts[promptFor(round)]
+  if (byId('prompt').textContent !== message) byId('prompt').textContent = message
+  byId('launch').textContent = text.launch[phase]
+  byId('retry').textContent = text.retry
+  byId('launch').parentElement!.setAttribute('aria-disabled', String(phase === 'flight' && !!nudge))
+  for (const [input, label] of Object.entries(text.directions)) {
+    document.querySelector(`[data-input="${input}"]`)!.setAttribute('aria-label', label)
   }
 }
 
-function dispatch(input: Action) {
-  const next = update(state, input)
+function render() {
+  const text = copy[state.language]
+  main.dataset.screen = state.screen
+  document.documentElement.lang = state.language
+  document.title = `Correio Lunar | ${text.title}`
+  canvas.setAttribute('aria-label', 'round' in state ? text.scene : text.image)
+  byId('language').setAttribute('aria-label', text.language)
+  if (state.screen === 'play') renderRound(state.round)
+  else renderMenu()
+}
+
+function dispatch(action: Action, direction?: Direction) {
+  const next = update(state, action, direction)
   if (next === state) return
+  if (next.screen !== state.screen) clearInput()
   state = next
   render()
 }
 
-action.addEventListener('click', () => dispatch(state.screen === 'title' ? 'guide' : 'back'))
-language.addEventListener('click', () => dispatch('language'))
-window.addEventListener('keydown', event => {
-  if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return
-  switch (event.code) {
-    case 'KeyL': dispatch('language'); break
-    case 'KeyZ': dispatch('guide'); break
-    case 'KeyX':
-    case 'Escape': dispatch('back'); break
+const clearInput = bindInput(() => state, dispatch)
+byId('language').onclick = event => {
+  // A pointer click shouldn't capture the next Enter shortcut.
+  if (event.detail > 0) byId('language').blur()
+  dispatch('language')
+}
+byId('guide').onclick = () => dispatch('guide')
+byId('menu').onclick = () => dispatch('back')
+byId('pause').onclick = () => dispatch('pause')
+byId('action').onclick = () => {
+  dispatch(state.screen === 'title' ? 'launch' : state.screen === 'paused' ? 'pause' : 'back')
+}
+
+async function start() {
+  const draw = await createScene(canvas)
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const interval = 1000 / TICKS_PER_SECOND
+  let previous = performance.now()
+  let elapsed = 0
+  let frame = 0
+  let lastDrawn: State | undefined
+  let lastFrame = -1
+  function animate(time: number) {
+    // Keep a slow frame bounded and never advance a paused shot.
+    if (state.screen !== 'paused') elapsed += Math.min(100, time - previous)
+    previous = time
+    while (elapsed >= interval) {
+      elapsed -= interval
+      frame++
+      const previousState = state
+      state = step(state)
+      if (previousState !== state && state.screen === 'play' && state.round.phase !== 'flight') {
+        renderRound(state.round)
+      }
+    }
+    const animationFrame = reduced.matches ? 0 : frame
+    if (state !== lastDrawn || animationFrame !== lastFrame) {
+      draw(state, animationFrame)
+      lastDrawn = state
+      lastFrame = animationFrame
+    }
+    requestAnimationFrame(animate)
   }
-})
+  requestAnimationFrame(animate)
+}
 
 render()
-void startTitle(canvas)
+void start()

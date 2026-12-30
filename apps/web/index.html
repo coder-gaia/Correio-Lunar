@@ -42,9 +42,47 @@
         <div class="stamp">
           <canvas width="160" height="144" role="img"></canvas>
         </div>
-        <section>
+        <section id="intro">
           <div id="details" aria-live="polite"></div>
-          <button id="action" type="button"></button>
+          <div class="actions">
+            <button id="action" type="button"></button>
+            <button id="guide" type="button">Como jogar</button>
+            <button id="menu" type="button">Menu</button>
+          </div>
+        </section>
+        <section id="game" aria-labelledby="destination">
+          <div class="topline">
+            <p class="route" id="route"></p>
+            <button id="pause" type="button" aria-keyshortcuts="Enter Escape"></button>
+          </div>
+          <h2 id="destination"></h2>
+          <p id="prompt" role="status"></p>
+          <dl>
+            <div>
+              <dt id="angle-label"></dt>
+              <dd id="angle"></dd>
+            </div>
+            <div>
+              <dt id="power-label"></dt>
+              <dd><span id="power"></span><span id="meter" aria-hidden="true"></span></dd>
+            </div>
+          </dl>
+          <div class="controls">
+            <div class="dpad">
+              <button type="button" data-input="up" aria-keyshortcuts="ArrowUp">↑</button>
+              <button type="button" data-input="left" aria-keyshortcuts="ArrowLeft">←</button>
+              <button type="button" data-input="right" aria-keyshortcuts="ArrowRight">→</button>
+              <button type="button" data-input="down" aria-keyshortcuts="ArrowDown">↓</button>
+            </div>
+            <div class="triggers">
+              <button type="button" data-input="launch" aria-keyshortcuts="Z">
+                <kbd>Z</kbd><span id="launch"></span>
+              </button>
+              <button type="button" data-input="retry" aria-keyshortcuts="X">
+                <kbd>X</kbd><span id="retry"></span>
+              </button>
+            </div>
+          </div>
         </section>
       </div>
       <noscript>Ative o JavaScript para abrir o jogo.</noscript>
