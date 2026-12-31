@@ -187,7 +187,7 @@ h2 { font-size: 42px; line-height: 1.1; letter-spacing: -.055em; }
 [data-screen="guide"] #action { flex-direction: row-reverse; background: var(--ink); box-shadow: 0 4px #091929; }
 [data-screen="guide"] #action::after { transform: rotate(180deg); }
 
-main:not([data-screen="title"]) #guide, main:not([data-screen="paused"]) #menu,
+main:not([data-screen="title"]) #guide, main:not([data-screen="paused"], [data-screen="postcard"]) #menu,
 main:not([data-screen="paused"]) #audio, main:not([data-screen="paused"]) #pause-hint,
 main:not([data-screen="play"]) #game, [data-screen="play"] #intro { display: none; }
 
@@ -227,7 +227,44 @@ main:not([data-screen="play"]) #game, [data-screen="play"] #intro { display: non
 #audio [aria-checked="true"]::after {
   background: radial-gradient(circle at 27px 50%, white 7px, transparent 8px) var(--red);
 }
-#sound-note { grid-column: 1 / -1; font-size: 14px; color: #535960; }
+
+#postcard {
+  gap: 10px;
+  padding: 0;
+  background: transparent;
+  color: var(--red);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#postcard::before { content: ''; width: 24px; height: 20px; background: url(/post.svg) center / contain no-repeat; }
+#stamps {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  margin: 4px 0 28px;
+}
+#stamps::after {
+  content: '';
+  position: absolute;
+  inset: 30% 0 -15% 36%;
+  background: url(./art/postmark.svg) right center / contain no-repeat;
+  transform: rotate(-10deg);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+#stamps img {
+  width: min(24%, 80px);
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 0 #86755b52);
+}
+#stamps img:first-child { transform: rotate(-5deg); }
+#stamps img:nth-child(2) { transform: rotate(4deg); }
+#stamps img:last-child { transform: rotate(-3deg); }
+[data-screen="postcard"] h2 { margin-top: 6px; font-size: 36px; }
+[data-screen="postcard"] .goal { margin-top: 12px; }
+.signature { margin-top: 14px; font-weight: 700; }
+.signature::before { content: '— '; }
 
 ul { list-style: none; padding: 0; margin: 18px 0; }
 li { min-height: 42px; justify-content: space-between; border-bottom: 1px dashed var(--rule); font-weight: 600; }
@@ -284,6 +321,7 @@ kbd {
 }
 
 [data-phase="delivered"] #prompt {
+  position: relative;
   border: 3px double;
   padding-block: 8px;
   text-transform: uppercase;
@@ -291,17 +329,17 @@ kbd {
   transform: rotate(-3deg);
 }
 
-[data-cue="true"] #prompt {
-  background: #bee7dc;
-  color: #115960;
-  border-color: transparent;
-}
-[data-cue="true"] button[data-input="launch"] {
-  background: #115960;
-  border-color: #115960;
-  box-shadow: 0 4px #0c3c41;
-  outline: 3px solid #59b9ab;
-  outline-offset: 3px;
+[data-phase="delivered"] #prompt::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 44px;
+  height: 54px;
+  transform: translateY(-50%) rotate(9deg);
+  background: var(--stamp) center / contain no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(1px 1px 0 #86755b80);
 }
 
 dl { margin: 22px 0; }
@@ -388,6 +426,11 @@ main #action:active, main .controls button.held { transform: translateY(3px); bo
   #details { min-height: 0; }
   [data-screen="title"] #intro { background: none; padding: 0; }
   [data-screen="title"] #details { min-height: 0; padding-top: 6px; }
+  [data-screen="postcard"] .stamp { margin-bottom: 8px; }
+  [data-screen="postcard"] h2 { font-size: 26px; }
+  [data-screen="postcard"] .goal, .signature { font-size: 15px; margin-top: 8px; }
+  #stamps { margin: 0 0 14px; }
+  #stamps img { width: 56px; }
   [data-screen="guide"] .stamp, [data-screen="paused"] .stamp { display: none; }
   .route { font-size: 12px; }
   #pause, #hint { padding: 0 6px; font-size: 14px; gap: 5px; }
@@ -402,10 +445,10 @@ main #action:active, main .controls button.held { transform: translateY(3px); bo
   [data-screen="play"] .stamp { margin-bottom: 0; }
   [data-screen="play"] .postcard { padding-block: 8px 16px; }
   [data-screen="play"] header { padding-block: 0; }
-  [data-screen="play"] canvas { max-width: max(160px, (100svh - 414px) / .9); }
   #game h2 { display: none; }
   #prompt { padding: 4px 0; font-size: 16px; }
   [data-phase="delivered"] #prompt { padding-block: 2px; }
+  [data-phase="delivered"] #prompt::before { width: 32px; height: 38px; }
   dl { margin: 10px 0; }
   dt { font-size: 13px; }
   dd { font-size: 18px; }
@@ -415,7 +458,13 @@ main #action:active, main .controls button.held { transform: translateY(3px); bo
   .triggers kbd { min-width: 20px; padding: 1px 3px; }
 }
 
-@media (max-width: 365px) {
+@media (max-width: 559px), (max-width: 795px) and (min-height: 601px) {
+  [data-screen="title"]:has(#postcard:not([hidden])) canvas { max-width: max(160px, (100svh - 462px) / .9); }
+  [data-screen="postcard"] canvas { max-width: max(160px, (100svh - 478px) / .9); }
+  [data-screen="play"] canvas { max-width: max(160px, (100svh - 414px) / .9); }
+}
+
+@media (max-width: 365px), (min-width: 560px) and (max-width: 680px) and (max-height: 600px) {
   [data-screen="title"] #route-picker { gap: 4px; }
   .route, #selection, #completion { font-size: 11px; letter-spacing: 0; }
   #completion { padding-inline: 3px; }
@@ -423,19 +472,35 @@ main #action:active, main .controls button.held { transform: translateY(3px); bo
 
 @media (min-width: 560px) and (max-height: 600px) {
   body { padding: 4px 8px 10px; }
-  [data-screen="play"] { max-width: 740px; position: relative; }
-  [data-screen="play"] .postcard {
-    display: grid;
-    grid-template-columns: 1fr minmax(264px, 1fr);
-    padding: 6px 12px 12px;
-    gap: 12px;
+  :is([data-screen="play"], [data-screen="title"], [data-screen="postcard"]) {
+    max-width: 740px;
+    position: relative;
+    header { padding-block: 0; }
+    .postcard {
+      display: grid;
+      grid-template-columns: 1fr minmax(264px, 1fr);
+      padding: 6px 12px 12px;
+      gap: 12px;
+    }
+    .stamp { width: min(100%, 340px, 100svh - 82px); margin-bottom: 0; }
+    canvas { width: 100%; }
   }
-  [data-screen="play"] .stamp { width: min(100%, 340px, 100svh - 82px); }
-  [data-screen="play"] canvas { width: 100%; max-width: none; }
+  [data-screen="title"] .postcard, [data-screen="postcard"] .postcard {
+    grid-template-columns: 1fr minmax(292px, 1fr);
+  }
+  #postcard { position: absolute; top: 6px; right: 120px; }
   .topline .route { display: none; }
   #pause { position: absolute; top: 6px; right: 116px; }
   #hint { position: absolute; top: 6px; right: 198px; }
   dl { margin: 4px 0 8px; }
+}
+
+@media (min-width: 560px) and (max-height: 380px) {
+  #stamps { margin-bottom: 8px; }
+  #stamps img { width: 34px; }
+  [data-screen="postcard"] h2 { margin-top: 2px; font-size: 22px; }
+  [data-screen="postcard"] .goal, .signature { margin-top: 4px; line-height: 1.3; }
+  .actions { margin-top: 8px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

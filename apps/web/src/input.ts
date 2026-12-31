@@ -26,7 +26,8 @@ export function bindInput(current: () => State, send: (action: Action, direction
     for (const key of held.values()) {
       if (key !== 'launch' && key !== 'retry') direction = key
     }
-    if (current().screen === 'guide' && input === 'retry') send('back')
+    const { screen } = current()
+    if ((screen === 'guide' || screen === 'postcard') && input === 'retry') send('back')
     else send(input, direction)
   }
 
@@ -53,8 +54,8 @@ export function bindInput(current: () => State, send: (action: Action, direction
     if (code === 'KeyL') send('language')
     else if (code === 'KeyH') send('hint')
     else if (code in bindings) press(code, bindings[code])
-    else if (current().screen === 'title' && code === 'Enter') send('launch')
-    else if (current().screen === 'guide') send('back')
+    else if ((current().screen === 'title' || current().screen === 'postcard') && code === 'Enter') send('launch')
+    else if (current().screen === 'guide' || current().screen === 'postcard') send('back')
     else send('pause')
   })
   window.addEventListener('keyup', event => release(event.code))

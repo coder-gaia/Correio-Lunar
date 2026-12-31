@@ -1,4 +1,4 @@
-import { canHint, nudgeCue, routes, type Language, type Round } from '@correio-lunar/engine'
+import { canHint, routes, type Language, type Round } from '@correio-lunar/engine'
 
 export const copy = {
   'pt-BR': {
@@ -21,7 +21,7 @@ export const copy = {
       },
       farol: {
         destination: 'Farol da Sombra',
-        goal: 'Lance bem alto. Solte as setas e toque em Z de novo perto do topo do voo para passar pelo pico.',
+        goal: 'Lance bem alto e use seu único ajuste para passar pelo pico. A luz do farol é só parte da paisagem.',
         scene: 'Um pico alto protege a plataforma à direita. O facho do farol não interfere no voo.',
       },
     },
@@ -36,14 +36,15 @@ export const copy = {
     showArc: 'Mostrar dica da rota',
     or: 'ou',
     pull: 'Deixe a lua puxar',
-    eclipse: 'Z no eclipse',
-    wait: 'Solte Z e aguarde',
-    now: 'Toque Z agora!',
-    late: 'Ajuste mais cedo',
-    lift: 'Toque Z para subir',
+    postcard: 'Postal',
+    openCard: 'Ver cartão-postal',
+    collection: '3 de 3 entregas',
+    greeting: 'Saudações da Lua!',
+    message: 'O farol piscou três vezes. Uma para cada carta que você entregou. Obrigado por voar com a gente!',
+    signature: 'Equipe da Agência Aurora',
+    illustration: 'Um carteiro lunar acena sob um céu estrelado.',
     music: 'Música',
     effects: 'Efeitos',
-    soundNote: 'O áudio chega em breve.',
     temporary: 'Só nesta sessão',
     saveWarning: 'Não foi possível salvar. O progresso desta sessão será perdido ao recarregar.',
     controls: ['Mudar o ângulo', 'Regular a força', 'Lançar', 'Tentar de novo', 'Ver dica na mira', 'Pausar'],
@@ -81,7 +82,7 @@ export const copy = {
       },
       farol: {
         destination: 'Shadow Beacon',
-        goal: 'Launch high. Release the arrows and tap Z again near the top of the flight to clear the peak.',
+        goal: 'Launch high and use your one nudge to clear the peak. The lighthouse beam is part of the scenery.',
         scene: 'A tall peak shields the pad on the right. The lighthouse beam has no effect on the flight.',
       },
     },
@@ -96,14 +97,15 @@ export const copy = {
     showArc: 'Show route hint',
     or: 'or',
     pull: 'Let the moon pull',
-    eclipse: 'Z in eclipse',
-    wait: 'Release Z and wait',
-    now: 'Tap Z now!',
-    late: 'Nudge earlier',
-    lift: 'Tap Z to go up',
+    postcard: 'Postcard',
+    openCard: 'View postcard',
+    collection: '3 of 3 delivered',
+    greeting: 'Greetings from the Moon!',
+    message: 'The lighthouse flashed three times, once for each letter you delivered. Thanks for flying with us!',
+    signature: 'The Aurora Station crew',
+    illustration: 'A lunar courier waves beneath the stars.',
     music: 'Music',
     effects: 'Effects',
-    soundNote: 'Audio is coming soon.',
     temporary: 'Session only',
     saveWarning: 'Saving is unavailable. Progress from this session will be lost on reload.',
     controls: ['Adjust angle', 'Set power', 'Launch', 'Retry', 'Hint while aiming', 'Pause'],
@@ -126,18 +128,10 @@ export const copy = {
 export function promptFor(round: Round, language: Language, hint: boolean) {
   const text = copy[language]
   const { winner, underpass } = routes[round.route]
-  if (hint && canHint(round)) {
-    const aim = `${winner.angle}° ${winner.power}/10`
-    if (underpass) return `${aim} ${text.or} ${underpass.angle}° ${underpass.power}/10`
-    if (winner.nudge) return `${aim} · ${text.eclipse}`
+  if (hint && canHint(round) && underpass) {
+    return `${winner.angle}° ${winner.power}/10 ${text.or} ${underpass.angle}° ${underpass.power}/10`
   }
-  if (round.phase === 'flight' && !round.nudge) {
-    if (round.route === 'mare') return text.pull
-    if (round.route === 'farol') {
-      const cue = hint && nudgeCue(round)
-      return cue ? text[cue] : text.lift
-    }
-  }
+  if (round.route === 'mare' && round.phase === 'flight' && !round.nudge) return text.pull
   return text.prompts[promptKey(round)]
 }
 

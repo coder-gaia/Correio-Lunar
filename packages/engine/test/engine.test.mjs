@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { initialState, letterY, TICKS_PER_SECOND, title, update } from '../src/index.ts'
+import { hasAllStamps, initialState, letterY, TICKS_PER_SECOND, title, update } from '../src/index.ts'
 
 test('starts on the title in Brazilian Portuguese', () => {
   assert.equal(initialState.screen, 'title')
@@ -25,6 +25,23 @@ test('the picker wraps, survives navigation and opens the first unfinished route
   assert.deepEqual(update(update(play, 'pause'), 'back'), last)
   const saved = { ...initialState.profile, completedRoutes: ['aurora', 'farol'] }
   assert.equal(title(saved).selected, 'mare')
+})
+
+test('only a completed title screen can reopen the postcard', () => {
+  const incomplete = title({ ...initialState.profile, completedRoutes: ['aurora', 'mare'] })
+  assert.equal(hasAllStamps(incomplete.profile), false)
+  assert.equal(update(incomplete, 'postcard'), incomplete)
+  const profile = { ...initialState.profile, music: false, completedRoutes: ['farol', 'aurora', 'mare'] }
+  assert.ok(hasAllStamps(profile))
+  const home = update(title(profile), 'right')
+  const postcard = update(home, 'postcard')
+  assert.deepEqual(postcard, { ...home, screen: 'postcard' })
+  assert.deepEqual(update(postcard, 'back'), home)
+  assert.deepEqual(update(postcard, 'launch'), update(title(profile), 'launch'))
+  assert.equal(update(postcard, 'language').profile.language, 'en')
+  for (const state of [postcard, update(home, 'guide'), update(home, 'launch')]) {
+    assert.equal(update(state, 'postcard'), state)
+  }
 })
 
 test('hints work while aiming or paused and never change the throw', () => {

@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { initialState, nudgeCue, openingArc, step, title, update } from '../src/index.ts'
+import { initialState, openingArc, opensPostcard, step, title, update } from '../src/index.ts'
 import { control, ready, tick } from '../src/flight.ts'
 import { ground, routeIds, routes } from '../src/routes.ts'
 
-function replay(route, { angle, power, nudge }, profile = initialState.profile) {
-  let state = update({ ...title(profile), selected: route }, 'launch')
+function replay(route, shot, profile = initialState.profile) {
+  return deliver(update({ ...title(profile), selected: route }, 'launch'), shot)
+}
+
+function deliver(state, { angle, power, nudge }) {
   const turns = (angle - state.round.angle) / 5
   const steps = power - state.round.power
   for (let i = 0; i < Math.abs(turns); i++) state = update(state, turns > 0 ? 'left' : 'right')
@@ -36,16 +39,47 @@ for (const route of routeIds) {
   })
 }
 
-test('deliveries award distinct stamps, advance with a fresh aim and return home after Farol', () => {
-  let profile = initialState.profile
-  for (const [i, route] of routeIds.entries()) {
-    const { state } = replay(route, routes[route].winner, profile)
-    profile = state.profile
-    assert.deepEqual(profile.completedRoutes, routeIds.slice(0, i + 1))
-    const next = update(state, 'launch')
-    assert.deepEqual(next, i === routeIds.length - 1 ? title(profile) : update(title(profile), 'launch'))
+test('the first trip and a full replay each reach the postcard after Farol', () => {
+  let next = update(initialState, 'launch')
+  for (const firstTrip of [true, false]) {
+    for (const [i, route] of routeIds.entries()) {
+      assert.deepEqual(next.round, ready(route))
+      const { state } = deliver(next, routes[route].winner)
+      assert.deepEqual(state.profile.completedRoutes, firstTrip ? routeIds.slice(0, i + 1) : routeIds)
+      if (!firstTrip) assert.equal(state.profile, next.profile)
+      assert.equal(opensPostcard(state), route === 'farol')
+      next = update(state, 'launch')
+    }
+    assert.equal(next.screen, 'postcard')
+    const replay = update(next, 'launch')
+    assert.equal(replay.profile, next.profile)
+    next = replay
   }
-  assert.equal(replay('mare', routes.mare.winner, profile).state.profile, profile)
+})
+
+test('the third distinct stamp opens the postcard even when earned out of order', () => {
+  for (const route of ['aurora', 'mare']) {
+    const earned = routeIds.filter(id => id !== route)
+    const profile = { ...initialState.profile, completedRoutes: earned }
+    const { state } = replay(route, routes[route].winner, profile)
+    assert.deepEqual(state.profile.completedRoutes, [...earned, route])
+    const resumed = update(update(update(state, 'pause'), 'language'), 'pause')
+    assert.ok(opensPostcard(resumed))
+    const card = update(resumed, 'launch')
+    assert.equal(card.screen, 'postcard')
+    assert.equal(card.profile.language, 'en')
+    assert.equal(card.selected, route)
+    const retry = update(state, 'retry')
+    const again = deliver(retry, routes[route].winner)
+    assert.equal(again.round.phase, 'delivered')
+    assert.equal(opensPostcard(again.state), false)
+  }
+})
+
+test('delivering to Farol early returns to the first unfinished route', () => {
+  const { state } = replay('farol', routes.farol.winner)
+  assert.equal(opensPostcard(state), false)
+  assert.deepEqual(update(state, 'launch'), title(state.profile))
 })
 
 test('the moon blocks a throw that cleared Aurora', () => {
@@ -86,25 +120,6 @@ test('both Maré hints lead around the moon, with a visible upward bend on the l
       assert.ok(round.trace.some(p => p.x > crossing.x && p.y < crossing.y - 15))
     }
   }
-})
-
-test('every frame of the eclipse cue accepts a single upward tap', () => {
-  const { angle, power } = routes.farol.winner
-  let round = control(ready('farol', angle, power), 'launch')
-  assert.equal(nudgeCue(round), 'wait')
-  let frames = 0
-  while (round.phase === 'flight') {
-    if (nudgeCue(round) === 'now') {
-      let adjusted = control(round, 'launch')
-      assert.equal(nudgeCue(adjusted), null)
-      while (adjusted.phase === 'flight') adjusted = tick(adjusted)
-      assert.equal(adjusted.phase, 'delivered')
-      frames++
-    }
-    round = tick(round)
-  }
-  assert.ok(frames >= 60)
-  assert.equal(nudgeCue(round), null)
 })
 
 test('the last approach needs a nudge, with room for an early or late tap', () => {

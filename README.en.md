@@ -31,16 +31,22 @@ Use the keyboard or tap the on-screen buttons.
 | Enter / Esc | Pause or resume |
 | L | Switch between Portuguese and English |
 
-The turquoise **Hint** dots show the start of a throw. If you miss, gray dots trace your last attempt until you launch again. After the **Delivered** stamp, press **Z** to advance. After Shadow Beacon, **Z** returns to the title screen.
+The turquoise **Hint** dots show the start of a throw. If you miss, gray dots trace your last attempt until you launch again. After the **Delivered** stamp, press **Z** to advance.
 
 - At **Tidal Bend**, launches are 20% faster. Inside the dotted circle, gravity pulls the letter toward the moon's center. The hint shows two paths, over and under the moon. Both work without a nudge.
-- At **Shadow Beacon**, match the angle and power in the hint. Release **Z** after launch. When the arrow appears in the eclipse, tap **Z** again with no arrow keys held.
+- At **Shadow Beacon**, launch high and time your nudge to clear the peak. The hint shows only the opening arc.
 
-Switching tabs pauses the game and releases held controls. Choose **Resume** to continue the flight.
+Each route earns you a different stamp. Collect all three in any order, then press **Z** to open the postcard. **Replay** takes you back to Aurora Station with your stamps intact. You can also choose **View postcard** on the title screen.
+
+## Sound and pause
+
+Music starts when you enter a route. Each route has its own arrangement of the theme. Retrying with **X** keeps the music playing. Launches, nudges, misses and deliveries each have a distinct sound.
+
+Press **Enter** or tap **Pause** to switch **Music** and **Effects** on or off independently. Switching tabs pauses the game and releases held controls. Choose **Resume** to pick up the flight and music where you left off.
 
 ## Local saves
 
-The browser saves stamps, language and separate music and effects preferences in `localStorage` under `correio-lunar:save:v1`. Both audio switches are on the pause screen. The game is still silent.
+The browser saves completed routes, language and separate music and effects preferences in `localStorage` under `correio-lunar:save:v1`.
 
 Reloading returns you to the title screen with your stamps and the first unfinished route selected. It discards any flight in progress. Use the same browser and address, including the port. Clearing site data erases progress.
 
@@ -59,7 +65,7 @@ Run `npm.cmd run verify:routes` to check just the routes. It tries 140 angle and
 
 ## Structure
 
-- [apps/web](apps/web) draws the scene on Canvas and handles keyboard input, touch and text.
+- [apps/web](apps/web) draws the scene on Canvas, plays sounds through the Web Audio API and handles keyboard input, touch and text.
 - [packages/engine](packages/engine) runs the flight simulation at 60 ticks per second and manages game state in TypeScript independently of the browser.
 
 Tested with Node.js 24.24.0, npm 11.1.0, TypeScript 6.0.3 and Vite 8.4.1.

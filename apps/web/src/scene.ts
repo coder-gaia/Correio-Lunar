@@ -1,5 +1,5 @@
 import {
-  canHint, letterY, nudgeCue, openingArc, routeIds, routes,
+  canHint, letterY, openingArc, routeIds, routes,
   type Point, type Round, type RouteId, type State,
 } from '@correio-lunar/engine'
 import titleUrl from './art/title.png'
@@ -7,6 +7,7 @@ import letterUrl from './art/letter.png'
 import auroraUrl from './art/aurora.png'
 import mareUrl from './art/mare.png'
 import farolUrl from './art/farol.png'
+import postcardUrl from './art/postcard.png'
 
 const ink = '#101c31'
 const paper = '#fff0c9'
@@ -23,8 +24,8 @@ async function load(url: string) {
 
 export async function createScene(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!
-  const [title, letter, aurora, mare, farol] = await Promise.all(
-    [titleUrl, letterUrl, auroraUrl, mareUrl, farolUrl].map(load),
+  const [title, letter, aurora, mare, farol, postcard] = await Promise.all(
+    [titleUrl, letterUrl, auroraUrl, mareUrl, farolUrl, postcardUrl].map(load),
   )
   const backgrounds = { aurora, mare, farol }
   const arcs = new Map(routeIds.map(id => {
@@ -157,21 +158,14 @@ export async function createScene(canvas: HTMLCanvasElement) {
       return
     }
     if (phase === 'delivered') sparkle(parcel, 7 + Math.floor(frame / 8) % 5, amber)
-    if (hint && nudgeCue(round) === 'now') {
-      const { x, y } = parcel
-      rect(ink, x - 2, y - 12, 5, 7)
-      for (let i = 0; i <= 4; i++) {
-        rect(ink, x - i - 1, y - 15 + i, 2 * i + 3, 3)
-      }
-      rect(aqua, x - 1, y - 13, 3, 7)
-      for (let i = 0; i <= 4; i++) rect(aqua, x - i, y - 14 + i, 2 * i + 1, 1)
-    }
     envelope(parcel)
   }
 
   return (state: State, frame: number) => {
     if ('round' in state) {
       route(state.round, frame, state.hint)
+    } else if (state.screen === 'postcard') {
+      ctx.drawImage(postcard, 0, 0)
     } else if (state.selected === 'aurora') {
       ctx.drawImage(title, 0, 0)
       ctx.drawImage(letter, 63, letterY(frame))

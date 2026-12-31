@@ -101,17 +101,6 @@ function accelerate(round: Round, moon: Layout['moon']): Point {
   }
 }
 
-// The dark disc in the lighthouse sky is the timing marker for the suggested throw.
-export function nudgeCue(round: Round) {
-  if (round.route !== 'farol' || round.phase !== 'flight' || round.nudge) return null
-  const { angle, power } = routes.farol.winner
-  if (round.angle !== angle || round.power !== power) return null
-  const dx = round.parcel.x - 61
-  const dy = round.parcel.y - 29
-  if (dx ** 2 + dy ** 2 <= 18 ** 2) return 'now'
-  return dx < 0 ? 'wait' : 'late'
-}
-
 export function tick(round: Round, layout: Layout = routes[round.route]): Round {
   if (round.phase !== 'flight') return round
   const ticks = round.ticks + 1

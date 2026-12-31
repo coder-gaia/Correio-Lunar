@@ -2,18 +2,24 @@ import '@fontsource-variable/space-grotesk'
 import '@fontsource/space-mono/latin-700.css'
 import './style.css'
 import {
-  canHint, nudgeCue, routeIds, step, TICKS_PER_SECOND, title, update,
+  canHint, hasAllStamps, opensPostcard, routeIds, step, TICKS_PER_SECOND, title, update,
   type Action, type Direction, type Round, type RouteId, type State,
 } from '@correio-lunar/engine'
 import { copy, promptFor } from './copy'
 import { bindInput } from './input'
 import { openSave } from './save'
 import { createScene } from './scene'
+import { createSound } from './sound'
+import aurora from './art/stamp-aurora.png'
+import mare from './art/stamp-mare.png'
+import farol from './art/stamp-farol.png'
 
 const main = document.querySelector('main')!
 const canvas = document.querySelector('canvas')!
 const byId = (id: string) => document.getElementById(id)!
 const keys = [['←', '→'], ['↑', '↓'], ['Z'], ['X'], ['H'], ['Enter']]
+const stamps = { aurora, mare, farol }
+const sound = createSound()
 const save = openSave()
 let state = title(save.profile)
 
@@ -29,7 +35,23 @@ function renderMenu() {
   byId('menu').textContent = text.menu
   byId('save-warning').hidden = save.persistent
   byId('save-warning').textContent = text.saveWarning
+  byId('postcard').hidden = state.screen !== 'title' || !hasAllStamps(state.profile)
+  if (state.screen === 'postcard') {
+    const collection = routeIds.map(id =>
+      `<img src="${stamps[id]}" alt="${text.routes[id].destination}" title="${text.routes[id].destination}">`,
+    )
+    byId('details').innerHTML = `
+      <div id="stamps">${collection.join('')}</div>
+      <p class="route">${text.collection}</p>
+      <h2>${text.greeting}</h2>
+      <p class="goal">${text.message}</p>
+      <p class="signature">${text.signature}</p>`
+    byId('action').textContent = text.replay
+    byId('action').setAttribute('aria-keyshortcuts', 'Z Enter')
+    return
+  }
   if (state.screen === 'title') {
+    byId('postcard').textContent = text.openCard
     const { selected } = state
     const completed = state.profile.completedRoutes.includes(selected)
     const { destination, goal } = text.routes[selected]
@@ -52,7 +74,6 @@ function renderMenu() {
       byId(setting).textContent = text[setting]
       byId(setting).setAttribute('aria-checked', String(state.profile[setting]))
     }
-    byId('sound-note').textContent = text.soundNote
   }
   const rows = text.controls.map((label, index) => {
     const buttons = keys[index].map(key => `<kbd>${key}</kbd>`).join(' ')
@@ -77,11 +98,12 @@ function renderRound(round: Round, hint: boolean) {
   byId('angle').textContent = `${angle}°`
   byId('power').textContent = `${power}/10`
   byId('meter').style.setProperty('--power', `${power * 10}%`)
-  main.dataset.cue = String(hint && nudgeCue(round) === 'now')
+  byId('prompt').style.setProperty('--stamp', `url("${stamps[round.route]}")`)
   const message = promptFor(round, state.profile.language, hint)
   if (byId('prompt').textContent !== message) byId('prompt').textContent = message
   const last = round.route === routeIds.at(-1)
-  byId('launch').textContent = phase === 'delivered' && last ? text.menu : text.launch[phase]
+  byId('launch').textContent = opensPostcard(state) ? text.postcard :
+    phase === 'delivered' && last ? text.menu : text.launch[phase]
   byId('retry').textContent = text.retry
   byId('launch').parentElement!.setAttribute('aria-disabled', String(phase === 'flight' && !!nudge))
   for (const [input, label] of Object.entries(text.directions)) {
@@ -97,7 +119,7 @@ function render() {
   document.documentElement.lang = state.profile.language
   document.title = `Correio Lunar | ${text.title}`
   const cover = !('round' in state) && id === 'aurora'
-  canvas.setAttribute('aria-label', cover ? text.image : text.routes[id].scene)
+  canvas.setAttribute('aria-label', state.screen === 'postcard' ? text.illustration : cover ? text.image : text.routes[id].scene)
   byId('language').setAttribute('aria-label', text.language)
   if ('round' in state) {
     const hint = byId(state.screen === 'paused' ? 'pause-hint' : 'hint')
@@ -113,6 +135,7 @@ function transition(next: State, refresh = true) {
   if (next === state) return
   if (next.screen !== state.screen) clearInput()
   if (next.profile !== state.profile) save.write(next.profile)
+  if (refresh) sound(state, next)
   state = next
   if (refresh) render()
 }
@@ -133,10 +156,11 @@ for (const [id, action] of [
   }
 }
 byId('guide').onclick = () => dispatch('guide')
+byId('postcard').onclick = () => dispatch('postcard')
 byId('menu').onclick = () => dispatch('back')
 byId('pause').onclick = () => dispatch('pause')
 byId('action').onclick = () => {
-  dispatch(state.screen === 'title' ? 'launch' : state.screen === 'paused' ? 'pause' : 'back')
+  dispatch(state.screen === 'guide' ? 'back' : state.screen === 'paused' ? 'pause' : 'launch')
 }
 
 async function start() {
@@ -156,10 +180,8 @@ async function start() {
       elapsed -= interval
       frame++
       const next = step(state)
-      // Refresh the controls only at the edges of the cue or at the end of a flight.
-      const refresh = next.screen === 'play' && (next.round.phase !== 'flight' ||
-        (next.hint && state.screen === 'play' && nudgeCue(next.round) !== nudgeCue(state.round)))
-      transition(next, refresh)
+      // Between launch and landing only the canvas needs updating.
+      transition(next, next.screen === 'play' && next.round.phase !== 'flight')
     }
     const animationFrame = reduced.matches ? 0 : frame
     if (state !== lastDrawn || animationFrame !== lastFrame) {
