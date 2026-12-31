@@ -2,39 +2,29 @@
 
 # Correio Lunar
 
-Um jogo de entregas entre luas, direto no navegador. Mire na bandeira, escolha a força do lançamento e use um único ajuste em pleno voo para acertar a entrega.
+Três entregas entre luas, um ajuste por voo. Mire na bandeira, escolha a força do lançamento e leve a carta até a plataforma. Jogue direto no navegador, com o teclado ou por toque.
 
-**As três rotas já estão jogáveis.** Aprenda a lançar na Agência Aurora, contorne a lua da Curva de Maré e use o ajuste para passar pelo pico do Farol da Sombra. O feixe de luz é só parte da paisagem.
+![Na Curva de Maré, uma carta passa por cima da lua em direção à bandeira. À direita estão os controles de ângulo, força e ajuste.](docs/curva-de-mare.png)
 
-## Rodar no Windows
+## Como jogar
 
-Instale o [Node.js](https://nodejs.org/) 24 ou superior e execute os comandos na raiz do monorepo pelo PowerShell.
-
-```powershell
-npm.cmd ci
-npm.cmd run dev
-```
-
-Abra o endereço local indicado pelo Vite. Escolha **Jogar** ou pressione **Z** para começar. O guia **Como jogar** também fica disponível na pausa.
-
-## Controles
-
-Use o teclado ou toque nos botões da tela.
+Na primeira partida, escolha **Jogar** ou pressione **Z** para começar na Agência Aurora. Use as setas na tela inicial para escolher outra rota. O guia de controles também fica disponível na pausa.
 
 | Tecla | Ação |
 | --- | --- |
-| ← / → | Escolher a rota na tela inicial. Na mira, elevar ou baixar o ângulo. |
+| ← / → | Aumentar ou diminuir o ângulo na mira |
 | ↑ / ↓ | Aumentar ou diminuir a força |
-| Z | Lançar. Solte e aperte de novo no ar para subir. Segure uma seta ao apertar para ajustar nessa direção. |
-| X | Voltar à mira com o mesmo ângulo e força |
+| Z | Lançar. Solte e aperte de novo no ar para subir. Para ajustar em outra direção, segure a seta e toque em **Z**. |
+| X | Voltar à mira mantendo o ângulo e a força |
 | H | Mostrar ou ocultar a dica na mira, após um erro ou durante a pausa antes de lançar |
 | Enter / Esc | Pausar ou continuar |
-| L | Alternar entre português e inglês |
+| L | Alternar entre português e inglês, até durante o voo |
 
 Os pontos turquesa da **Dica** mostram o início do voo. Se errar, os pontos cinza marcam a última tentativa até o próximo lançamento. Depois do carimbo **Entregue**, pressione **Z** para avançar.
 
-- Na **Curva de Maré**, o lançamento é 20% mais rápido. Dentro do círculo pontilhado, a gravidade puxa a carta para o centro da lua. A dica mostra duas opções para passar por cima ou por baixo, ambas sem ajuste.
-- No **Farol da Sombra**, lance alto e escolha quando usar o ajuste para passar pelo pico. A dica mostra só o começo da trajetória.
+- Na **Agência Aurora**, aprenda a dosar a força. Dá para chegar à plataforma sem usar o ajuste.
+- Na **Curva de Maré**, o lançamento é 20% mais rápido. Dentro do círculo pontilhado, a lua puxa a carta para o centro. A dica mostra como passar por cima ou por baixo.
+- No **Farol da Sombra**, lance alto e escolha quando usar o ajuste para passar pelo pico. O feixe de luz é só parte da paisagem.
 
 Cada rota tem um selo. Ao conseguir o terceiro selo, em qualquer ordem, pressione **Z** para abrir o cartão-postal. **Rejogar** leva você de volta à Agência Aurora com os selos que já ganhou. Você também pode escolher **Ver cartão-postal** na tela inicial.
 
@@ -46,22 +36,31 @@ Pressione **Enter** ou toque em **Pausar** para ligar ou desligar **Música** e 
 
 ## Salvamento local
 
-O navegador salva as rotas concluídas, o idioma e as preferências de música e efeitos em `localStorage`, na chave `correio-lunar:save:v1`.
+O jogo salva os selos, o idioma e as preferências de áudio neste navegador, em `localStorage`, na chave `correio-lunar:save:v1`. Ao voltar, você começa na tela inicial com a primeira rota pendente selecionada. O voo em andamento é descartado.
 
-Ao recarregar, você volta à tela inicial com os selos conquistados e a primeira rota pendente selecionada. O voo em andamento é descartado. Use o mesmo navegador e endereço, inclusive a porta. Limpar os dados do site apaga o progresso.
+Cada combinação de protocolo, domínio e porta tem seu próprio progresso. Por isso, o servidor de desenvolvimento e a prévia local podem mostrar selos diferentes. Limpar os dados do site apaga o progresso.
 
 Se o armazenamento estiver bloqueado, cheio ou com dados inválidos, um aviso indica que o progresso da sessão será perdido ao recarregar. Você pode continuar jogando.
 
-## Verificar
+## Rodar localmente
+
+Instale o [Node.js](https://nodejs.org/) 24 ou superior e execute os comandos na raiz do monorepo pelo PowerShell. No macOS ou Linux, use `npm` no lugar de `npm.cmd`.
+
+```powershell
+npm.cmd ci
+npm.cmd run dev
+```
+
+Abra o endereço indicado pelo Vite. Para testar a versão de produção, pare o servidor com **Ctrl+C** e execute os comandos abaixo. A verificação das rotas revela as soluções no terminal.
 
 ```powershell
 npm.cmd run check
 npm.cmd run preview
 ```
 
-O primeiro comando testa a navegação, a animação, os voos e o salvamento, verifica as rotas e os tipos e gera o site estático em `apps/web/dist`. O segundo serve esse build localmente.
+O comando `check` executa os testes, verifica as rotas e os tipos e gera o site estático em `apps/web/dist`. O comando `preview` serve essa pasta localmente. Para gerar apenas o site, use `npm.cmd run build`.
 
-Para conferir só as rotas, rode `npm.cmd run verify:routes`. O verificador testa 140 combinações de ângulo e força por rota, compara quatro variações com semente fixa e repete os lançamentos vencedores no mesmo motor do jogo. No farol, também mede o intervalo para acertar o ajuste. A saída revela as soluções.
+Para conferir só as rotas, rode `npm.cmd run verify:routes`. O verificador testa 140 combinações de ângulo e força por rota, compara quatro variações com semente fixa e repete os lançamentos vencedores no mesmo motor do jogo. No farol, também mede o intervalo para acertar o ajuste.
 
 ## Estrutura
 
