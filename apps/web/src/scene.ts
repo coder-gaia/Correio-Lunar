@@ -1,7 +1,12 @@
-import { launcher, letterY, pad, type Point, type Round, type State } from '@correio-lunar/engine'
+import {
+  canHint, letterY, openingArc, routeIds, routes,
+  type Point, type Round, type RouteId, type State,
+} from '@correio-lunar/engine'
 import titleUrl from './art/title.png'
 import letterUrl from './art/letter.png'
 import auroraUrl from './art/aurora.png'
+import mareUrl from './art/mare.png'
+import farolUrl from './art/farol.png'
 
 const ink = '#101c31'
 const paper = '#fff0c9'
@@ -18,7 +23,11 @@ async function load(url: string) {
 
 export async function createScene(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!
-  const [title, letter, aurora] = await Promise.all([titleUrl, letterUrl, auroraUrl].map(load))
+  const [title, letter, aurora, mare, farol] = await Promise.all(
+    [titleUrl, letterUrl, auroraUrl, mareUrl, farolUrl].map(load),
+  )
+  const backgrounds = { aurora, mare, farol }
+  const arcs = new Map(routeIds.map(id => [id, openingArc(id)]))
   ctx.imageSmoothingEnabled = false
 
   function rect(color: string, x: number, y: number, w = 1, h = 1) {
@@ -26,22 +35,41 @@ export async function createScene(canvas: HTMLCanvasElement) {
     ctx.fillRect(Math.round(x), Math.round(y), w, h)
   }
 
-  function flag(frame: number) {
-    const pole = pad.right - 4
+  function flag(id: RouteId, frame: number) {
+    const { pad } = routes[id]
+    const pole = pad.right - (id === 'farol' ? 9 : 4)
     rect(ink, pole - 1, pad.y - 23, 3, 23)
     rect(paper, pole, pad.y - 23, 1, 23)
     const beacon = frame % 60 < 38 ? paper : amber
     rect(beacon, pole - 1, pad.y - 25, 3, 3)
-    for (let i = 0; i < 13; i++) {
+    for (let i = 0; i < (id === 'farol' ? 10 : 13); i++) {
       const y = pad.y - 21 + Math.round(Math.sin(i * 0.5 - frame / 9))
       rect(red, pole + 1 + i, y, 1, 9)
       rect(paper, pole + 1 + i, y + 3, 1, 3)
     }
     const y = pad.y - 14 + Math.round(Math.sin(frame / 10))
+    const target = Math.round((pad.left + pole) / 2)
     for (let i = 0; i < 4; i++) {
-      rect(beacon, pad.left + 15 - i, y - i, 1, 2)
-      rect(beacon, pad.left + 15 + i, y - i, 1, 2)
+      rect(beacon, target - i, y - i, 1, 2)
+      rect(beacon, target + i, y - i, 1, 2)
     }
+  }
+
+  function landscape(id: RouteId, frame: number) {
+    ctx.drawImage(backgrounds[id], 0, 0)
+    if (id === 'farol') {
+      // Project the rotating lamp onto the sky, behind the parcel and flag.
+      const sweep = Math.cos(frame / 40)
+      for (let i = 0; i < 56; i++) {
+        ctx.globalAlpha = 0.36 - Math.floor(i / 8) * 0.05
+        const radius = 1 + Math.floor(i / 5)
+        rect(paper, 147 - i, 43 - i * (0.25 + sweep * 0.35) - radius, 1, radius * 2)
+      }
+      ctx.globalAlpha = 1
+      if (sweep < -0.9) sparkle({ x: 151, y: 43 }, 3, paper)
+    }
+    if (id === 'mare' && frame % 96 < 24) sparkle({ x: 52, y: 100 }, 2, amber)
+    flag(id, frame)
   }
 
   function envelope({ x, y }: Point) {
@@ -56,6 +84,7 @@ export async function createScene(canvas: HTMLCanvasElement) {
   }
 
   function aim(round: Round, frame: number) {
+    const { launcher } = routes[round.route]
     const angle = round.angle * Math.PI / 180
     const length = 13 + round.power
     for (let i = 6; i <= length; i++) {
@@ -76,13 +105,18 @@ export async function createScene(canvas: HTMLCanvasElement) {
     }
   }
 
-  function route(round: Round, frame: number) {
-    ctx.drawImage(aurora, 0, 0)
-    flag(frame)
+  function route(round: Round, frame: number, hint: boolean) {
+    landscape(round.route, frame)
     const { phase, parcel, trace, nudge } = round
     for (const { x, y } of trace) {
       rect(ink, x - 1, y - 1, 3, 3)
       rect(phase === 'flight' ? paper : '#9ebdc1', x, y)
+    }
+    if (hint && canHint(round)) {
+      for (const { x, y } of arcs.get(round.route)!) {
+        rect(ink, x - 1, y - 1, 4, 4)
+        rect(aqua, x, y, 2, 2)
+      }
     }
     if (phase === 'aim') {
       aim(round, frame)
@@ -105,10 +139,14 @@ export async function createScene(canvas: HTMLCanvasElement) {
 
   return (state: State, frame: number) => {
     if ('round' in state) {
-      route(state.round, frame)
-    } else {
+      route(state.round, frame, state.hint)
+    } else if (state.selected === 'aurora') {
       ctx.drawImage(title, 0, 0)
       ctx.drawImage(letter, 63, letterY(frame))
+    } else {
+      landscape(state.selected, frame)
+      const { x, y } = routes[state.selected].launcher
+      envelope({ x, y: y + Math.round(Math.sin(frame / 12)) })
     }
   }
 }

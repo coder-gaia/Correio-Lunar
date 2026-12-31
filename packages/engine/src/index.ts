@@ -1,23 +1,35 @@
 import { control, ready, tick, type Direction, type Input, type Round } from './flight.ts'
+import { routeIds, type RouteId } from './routes.ts'
 
-export { launcher, pad, type Point, type Direction, type Round, type Input } from './flight.ts'
+export { openingArc, type Point, type Direction, type Round, type Input } from './flight.ts'
+export { routeIds, routes, type RouteId } from './routes.ts'
 export type Language = 'pt-BR' | 'en'
-export const routeIds = ['aurora'] as const
 export type Profile = {
   language: Language
-  completedRoutes: readonly (typeof routeIds[number])[]
+  completedRoutes: readonly RouteId[]
   music: boolean
   effects: boolean
 }
 export type State = { profile: Profile } & (
-  | { screen: 'title' | 'guide' }
-  | { screen: 'play' | 'paused', round: Round }
+  | { screen: 'title', selected: RouteId }
+  | { screen: 'guide', selected: RouteId }
+  | { screen: 'play' | 'paused', round: Round, hint: boolean }
 )
-export type Action = 'guide' | 'back' | 'language' | 'pause' | 'music' | 'effects' | Input
+export type Action = 'guide' | 'back' | 'language' | 'pause' | 'hint' | 'music' | 'effects' | Input
 
-export const initialState: State = {
-  screen: 'title',
-  profile: { language: 'pt-BR', completedRoutes: [], music: true, effects: true },
+export function title(profile: Profile): State {
+  const selected = routeIds.find(id => !profile.completedRoutes.includes(id)) ?? routeIds[0]
+  return { screen: 'title', profile, selected }
+}
+
+export const initialState = title({ language: 'pt-BR', completedRoutes: [], music: true, effects: true })
+
+function startRoute(profile: Profile, route: RouteId): State {
+  return { screen: 'play', profile, round: ready(route), hint: false }
+}
+
+export function canHint(round: Round): boolean {
+  return round.phase === 'aim' || round.phase === 'miss'
 }
 
 export function update(state: State, action: Action, direction?: Direction): State {
@@ -31,15 +43,32 @@ export function update(state: State, action: Action, direction?: Direction): Sta
     return { ...state, profile: { ...profile, [action]: !profile[action] } }
   }
 
-  if (action === 'back') return screen === 'title' ? state : { screen: 'title', profile }
-  if (action === 'guide') return screen === 'title' ? { screen: 'guide', profile } : state
-  if (action === 'pause') {
-    if (screen === 'play') return { ...state, screen: 'paused' }
-    if (screen === 'paused') return { ...state, screen: 'play' }
+  if (action === 'back') {
+    if (screen === 'title') return state
+    if (screen === 'guide') return { ...state, screen: 'title' }
+    return { screen: 'title', profile, selected: state.round.route }
+  }
+  if (action === 'guide') return screen === 'title' ? { ...state, screen: 'guide' } : state
+  if (screen === 'title') {
+    if (action === 'launch') return startRoute(profile, state.selected)
+    if (action === 'left' || action === 'right') {
+      const index = routeIds.indexOf(state.selected) + (action === 'left' ? -1 : 1)
+      return { ...state, selected: routeIds[(index + routeIds.length) % routeIds.length] }
+    }
     return state
   }
-  if (screen === 'title' && action === 'launch') return { screen: 'play', profile, round: ready() }
+  if (screen === 'guide') return state
+  if (action === 'pause') {
+    return { ...state, screen: screen === 'play' ? 'paused' : 'play' }
+  }
+  if (action === 'hint') {
+    return canHint(state.round) ? { ...state, hint: !state.hint } : state
+  }
   if (screen !== 'play') return state
+  if (action === 'launch' && state.round.phase === 'delivered') {
+    const next = routeIds[routeIds.indexOf(state.round.route) + 1]
+    return next ? startRoute(profile, next) : title(profile)
+  }
   const round = control(state.round, action, direction)
   return state.round === round ? state : { ...state, round }
 }
@@ -48,8 +77,8 @@ export function step(state: State): State {
   if (state.screen !== 'play' || state.round.phase !== 'flight') return state
   const round = tick(state.round)
   const { profile } = state
-  if (round.phase === 'delivered' && !profile.completedRoutes.includes('aurora')) {
-    const completedRoutes = [...profile.completedRoutes, 'aurora'] as const
+  if (round.phase === 'delivered' && !profile.completedRoutes.includes(round.route)) {
+    const completedRoutes = [...profile.completedRoutes, round.route]
     return { ...state, round, profile: { ...profile, completedRoutes } }
   }
   return { ...state, round }

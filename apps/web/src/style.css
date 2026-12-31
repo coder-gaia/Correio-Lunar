@@ -67,6 +67,7 @@ button {
 }
 
 button:focus-visible { outline: 3px solid #21748c; outline-offset: 4px; }
+[hidden] { display: none !important; }
 
 #language, .route, kbd {
   font: 700 14px 'Space Mono', monospace;
@@ -110,27 +111,42 @@ canvas {
 
 section { min-width: 0; }
 #details { min-height: 350px; }
-[data-screen="title"] #details {
-  padding-top: 110px;
+[data-screen="title"] #intro {
+  padding-top: 100px;
   background: url(./art/postmark.svg) right top / 164px auto no-repeat;
 }
+[data-screen="title"] #details { min-height: 202px; padding-top: 10px; }
+#route-picker { display: none; }
+[data-screen="title"] #route-picker { display: flex; align-items: center; gap: 10px; }
+#route-picker button {
+  flex: 0 0 44px;
+  background: #fff9ea;
+  border: 1px solid var(--rule);
+  font: 700 21px 'Space Mono', monospace;
+  touch-action: manipulation;
+}
+#route-picker button:hover { color: var(--red); border-color: currentColor; }
 
 .route {
   gap: 10px;
+  white-space: nowrap;
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--red);
 }
 
-.route::before { content: ''; width: 24px; height: 2px; background: currentColor; }
+#route::before { content: ''; width: 24px; height: 2px; background: currentColor; }
 #completion {
   margin-left: auto;
+  color: var(--red);
+  text-transform: uppercase;
+  font: 700 14px 'Space Mono', monospace;
+  letter-spacing: .1em;
   padding: 2px 10px;
   border: 3px double;
   transform: rotate(-5deg);
 }
 h2 { font-size: 42px; line-height: 1.1; letter-spacing: -.055em; }
-.route + h2 { margin-top: 10px; }
 .goal { margin-top: 18px; font-size: 19px; line-height: 1.5; }
 
 .actions {
@@ -172,7 +188,7 @@ h2 { font-size: 42px; line-height: 1.1; letter-spacing: -.055em; }
 [data-screen="guide"] #action::after { transform: rotate(180deg); }
 
 main:not([data-screen="title"]) #guide, main:not([data-screen="paused"]) #menu,
-main:not([data-screen="paused"]) #audio,
+main:not([data-screen="paused"]) #audio, main:not([data-screen="paused"]) #pause-hint,
 main:not([data-screen="play"]) #game, [data-screen="play"] #intro { display: none; }
 
 #save-warning {
@@ -185,7 +201,7 @@ main:not([data-screen="play"]) #game, [data-screen="play"] #intro { display: non
 }
 
 [data-screen="paused"] #details { min-height: 0; }
-[data-screen="paused"] li { min-height: 36px; }
+[data-screen="paused"] li { min-height: 32px; }
 [data-screen="paused"] ul { margin: 10px 0; }
 #audio {
   display: grid;
@@ -234,17 +250,29 @@ kbd {
   justify-content: space-between;
 }
 
-#pause {
+#pause, #hint, #pause-hint {
   display: flex;
   gap: 8px;
   padding: 0 12px;
   background: transparent;
   font-size: 15px;
   font-weight: 700;
+  touch-action: none;
 }
 
 #pause::before { content: ''; width: 4px; height: 13px; border-inline: 4px solid; }
-#pause:hover { background: #eadcc0; }
+#hint { margin-left: auto; }
+#pause-hint { margin-top: 8px; }
+#hint::before, #pause-hint::before {
+  content: '';
+  width: 15px;
+  height: 10px;
+  border: 3px dotted;
+  border-radius: 100% 0 0;
+  border-width: 3px 0 0 3px;
+}
+#pause:hover, #hint:hover, #pause-hint:hover { background: #eadcc0; }
+#hint[aria-pressed="true"], #pause-hint[aria-pressed="true"] { background: #bee7dc; color: #115960; }
 #game h2 { margin: 4px 0 18px; }
 #prompt {
   color: var(--red);
@@ -287,7 +315,7 @@ dd { margin: 0; font: 700 24px 'Space Mono', monospace; }
 }
 
 .controls button { touch-action: none; }
-[data-screen="play"] #language, #pause { touch-action: none; }
+[data-screen="play"] #language { touch-action: none; }
 .dpad {
   display: grid;
   grid-template: repeat(3, var(--size)) / repeat(3, var(--size));
@@ -318,6 +346,12 @@ dd { margin: 0; font: 700 24px 'Space Mono', monospace; }
 .triggers button[aria-disabled="true"] { opacity: .58; cursor: default; }
 main #action:active, main .controls button.held { transform: translateY(3px); box-shadow: none; }
 
+@media (max-width: 1060px) {
+  [data-screen="title"] #route-picker { gap: 6px; }
+  #selection, #completion { font-size: 12px; }
+  #completion { padding: 1px 6px; }
+}
+
 @media (max-width: 1000px) {
   canvas { width: 320px; }
   main { max-width: 846px; }
@@ -339,13 +373,15 @@ main #action:active, main .controls button.held { transform: translateY(3px); bo
   .stamp { width: fit-content; margin: 0 auto 16px; padding: 10px; }
   canvas { width: min(320px, 100vw - 76px); }
   #details { min-height: 0; }
-  [data-screen="title"] #details { background: none; padding: 0; }
+  [data-screen="title"] #intro { background: none; padding: 0; }
+  [data-screen="title"] #details { min-height: 0; padding-top: 6px; }
   [data-screen="guide"] .stamp, [data-screen="paused"] .stamp { display: none; }
   .route { font-size: 12px; }
-  #completion { padding: 1px 6px; }
+  #pause, #hint { padding: 0 6px; font-size: 14px; gap: 5px; }
+  #route::before { display: none; }
+  [data-screen="paused"] .tip { font-size: 15px; line-height: 1.5; }
   #audio { font-size: 14px; }
   h2 { font-size: 30px; }
-  .route + h2 { margin-top: 6px; }
   .goal { margin-top: 8px; font-size: 16px; line-height: 1.4; }
   .actions { margin-top: 16px; }
   #action { padding: 12px 6px; gap: 8px; font-size: 16px; }
@@ -366,6 +402,12 @@ main #action:active, main .controls button.held { transform: translateY(3px); bo
   .triggers kbd { min-width: 20px; padding: 1px 3px; }
 }
 
+@media (max-width: 365px) {
+  [data-screen="title"] #route-picker { gap: 4px; }
+  .route, #selection, #completion { font-size: 11px; letter-spacing: 0; }
+  #completion { padding-inline: 3px; }
+}
+
 @media (min-width: 560px) and (max-height: 600px) {
   body { padding: 4px 8px 10px; }
   [data-screen="play"] { max-width: 740px; position: relative; }
@@ -379,6 +421,7 @@ main #action:active, main .controls button.held { transform: translateY(3px); bo
   [data-screen="play"] canvas { width: 100%; max-width: none; }
   .topline .route { display: none; }
   #pause { position: absolute; top: 6px; right: 116px; }
+  #hint { position: absolute; top: 6px; right: 198px; }
   dl { margin: 4px 0 8px; }
 }
 

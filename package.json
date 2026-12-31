@@ -9,7 +9,8 @@
     "dev": "npm run dev --workspace @correio-lunar/web",
     "test": "npm test --workspaces",
     "build": "tsc --noEmit && npm run build --workspace @correio-lunar/web",
-    "check": "npm test && npm run build",
+    "verify:routes": "node packages/engine/tools/verify-routes.mjs",
+    "check": "npm test && npm run verify:routes && npm run build",
     "preview": "npm run preview --workspace @correio-lunar/web"
   },
   "devDependencies": {

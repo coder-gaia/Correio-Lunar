@@ -4,7 +4,7 @@
 
 Um jogo de entregas entre luas, direto no navegador. Mire na bandeira, escolha a força do lançamento e use um único ajuste em pleno voo para acertar a entrega.
 
-**A primeira entrega já está jogável.** Na Agência Aurora, acerte a plataforma listrada da outra lua. Se errar, os pontos marcam o caminho da última tentativa até o próximo lançamento. As outras duas rotas ainda estão em desenvolvimento.
+**As três rotas já estão jogáveis.** Aprenda a lançar na Agência Aurora, contorne a lua da Curva de Maré e use o ajuste para passar pelo pico do Farol da Sombra. O feixe de luz é só parte da paisagem.
 
 ## Rodar no Windows
 
@@ -23,20 +23,23 @@ Use o teclado ou toque nos botões da tela.
 
 | Tecla | Ação |
 | --- | --- |
-| ← / → | Elevar ou baixar o ângulo |
+| ← / → | Escolher a rota na tela inicial. Na mira, elevar ou baixar o ângulo. |
 | ↑ / ↓ | Aumentar ou diminuir a força |
 | Z | Lançar. Solte e aperte de novo no ar para subir. Segure uma seta ao apertar para ajustar nessa direção. |
 | X | Voltar à mira com o mesmo ângulo e força |
+| H | Mostrar ou ocultar a dica na mira, após um erro ou durante a pausa antes de lançar |
 | Enter / Esc | Pausar ou continuar |
 | L | Alternar entre português e inglês |
 
-Depois do carimbo **Entregue**, pressione **Z** para jogar de novo com os valores iniciais. Se você mudar de aba, o jogo pausa e solta os controles. Use **Continuar** para retomar o voo.
+Os pontos azuis da **Dica** mostram o primeiro segundo de um lançamento possível. Se errar, os pontos cinza marcam a última tentativa até o próximo lançamento. Depois do carimbo **Entregue**, pressione **Z** para avançar. Depois do farol, **Z** volta à tela inicial.
+
+Se você mudar de aba, o jogo pausa e solta os controles. Use **Continuar** para retomar o voo.
 
 ## Salvamento local
 
 O navegador salva os carimbos, o idioma e as preferências de música e efeitos em `localStorage`, na chave `correio-lunar:save:v1`. Os dois ajustes de áudio ficam na pausa. O jogo ainda não tem som.
 
-Ao recarregar, você volta à tela inicial com os carimbos conquistados. O voo em andamento é descartado. Use o mesmo navegador e endereço, inclusive a porta. Limpar os dados do site apaga o progresso.
+Ao recarregar, você volta à tela inicial com os carimbos conquistados e a primeira rota pendente selecionada. O voo em andamento é descartado. Use o mesmo navegador e endereço, inclusive a porta. Limpar os dados do site apaga o progresso.
 
 Se o armazenamento estiver bloqueado, cheio ou com dados inválidos, um aviso indica que o progresso da sessão será perdido ao recarregar. Você pode continuar jogando.
 
@@ -47,7 +50,9 @@ npm.cmd run check
 npm.cmd run preview
 ```
 
-O primeiro comando testa a navegação, a animação, a física do voo e o salvamento, verifica os tipos e gera o site estático em `apps/web/dist`. O segundo serve esse build localmente.
+O primeiro comando testa a navegação, a animação, os voos e o salvamento, verifica as rotas e os tipos e gera o site estático em `apps/web/dist`. O segundo serve esse build localmente.
+
+Para conferir só as rotas, rode `npm.cmd run verify:routes`. O verificador testa 140 combinações de ângulo e força por rota, compara quatro variações com semente fixa e repete os lançamentos vencedores no mesmo motor do jogo. No farol, também mede o intervalo para acertar o ajuste. A saída revela as soluções.
 
 ## Estrutura
 

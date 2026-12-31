@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { initialState, letterY, TICKS_PER_SECOND, update } from '../src/index.ts'
+import { initialState, letterY, TICKS_PER_SECOND, title, update } from '../src/index.ts'
 
 test('starts on the title in Brazilian Portuguese', () => {
   assert.equal(initialState.screen, 'title')
@@ -13,6 +13,31 @@ test('opening the guide and going back are idempotent', () => {
   assert.equal(update(guide, 'guide'), guide)
   assert.deepEqual(update(guide, 'back'), initialState)
   assert.equal(update(initialState, 'back'), initialState)
+})
+
+test('the picker wraps, survives navigation and opens the first unfinished route on reload', () => {
+  const last = update(initialState, 'left')
+  assert.equal(last.selected, 'farol')
+  assert.deepEqual(update(last, 'right'), initialState)
+  assert.deepEqual(update(update(last, 'guide'), 'back'), last)
+  const play = update(last, 'launch')
+  assert.equal(play.round.route, 'farol')
+  assert.deepEqual(update(update(play, 'pause'), 'back'), last)
+  const saved = { ...initialState.profile, completedRoutes: ['aurora', 'farol'] }
+  assert.equal(title(saved).selected, 'mare')
+})
+
+test('hints work while aiming or paused and never change the throw', () => {
+  const play = update(initialState, 'launch')
+  const paused = update(play, 'pause')
+  const hinted = update(update(paused, 'hint'), 'pause')
+  assert.equal(hinted.hint, true)
+  assert.equal(hinted.round, play.round)
+  assert.deepEqual(update(hinted, 'hint'), play)
+  const flight = update(hinted, 'launch')
+  assert.equal(update(flight, 'hint'), flight)
+  assert.deepEqual(flight.round, update(play, 'launch').round)
+  assert.deepEqual(update(flight, 'retry'), hinted)
 })
 
 test('language changes preserve the screen and survive navigation', () => {

@@ -2,8 +2,8 @@ import '@fontsource-variable/space-grotesk'
 import '@fontsource/space-mono/latin-700.css'
 import './style.css'
 import {
-  initialState, step, TICKS_PER_SECOND, update,
-  type Action, type Direction, type Round, type State,
+  canHint, routeIds, step, TICKS_PER_SECOND, title, update,
+  type Action, type Direction, type Round, type RouteId, type State,
 } from '@correio-lunar/engine'
 import { copy, promptFor } from './copy'
 import { bindInput } from './input'
@@ -13,30 +13,40 @@ import { createScene } from './scene'
 const main = document.querySelector('main')!
 const canvas = document.querySelector('canvas')!
 const byId = (id: string) => document.getElementById(id)!
-const keys = [['←', '→'], ['↑', '↓'], ['Z'], ['X'], ['Enter']]
+const keys = [['←', '→'], ['↑', '↓'], ['Z'], ['X'], ['H'], ['Enter']]
 const save = openSave()
-let state: State = { ...initialState, profile: save.profile }
+let state = title(save.profile)
+
+function routeLabel(id: RouteId) {
+  const index = routeIds.indexOf(id) + 1
+  return `${copy[state.profile.language].route} 0${index} / 0${routeIds.length}`
+}
 
 function renderMenu() {
   const text = copy[state.profile.language]
-  const title = state.screen === 'title'
   const paused = state.screen === 'paused'
-  const completed = state.profile.completedRoutes.includes('aurora')
-  const play = completed ? text.launch.delivered : text.play
-  byId('action').textContent = title ? play : paused ? text.resume : text.back
-  byId('action').setAttribute('aria-keyshortcuts', title ? 'Z' : paused ? 'Enter' : 'X Escape')
   byId('guide').textContent = text.guide
   byId('menu').textContent = text.menu
   byId('save-warning').hidden = save.persistent
   byId('save-warning').textContent = text.saveWarning
-  if (title) {
-    const stamp = completed ? `<span id="completion">${text.prompts.delivered}</span>` : ''
+  if (state.screen === 'title') {
+    const { selected } = state
+    const completed = state.profile.completedRoutes.includes(selected)
+    const { destination, goal } = text.routes[selected]
+    byId('action').textContent = completed ? text.replay : text.play
+    byId('action').setAttribute('aria-keyshortcuts', 'Z')
+    byId('prev-route').setAttribute('aria-label', text.previous)
+    byId('next-route').setAttribute('aria-label', text.next)
+    byId('selection').textContent = routeLabel(selected)
+    byId('completion').hidden = !completed
+    byId('completion').textContent = text.prompts.delivered
     byId('details').innerHTML = `
-      <p class="route">${text.route}${stamp}</p>
-      <h2>${text.destination}</h2>
-      <p class="goal">${text.goal}</p>`
+      <h2>${destination}</h2>
+      <p class="goal">${goal}</p>`
     return
   }
+  byId('action').textContent = paused ? text.resume : text.back
+  byId('action').setAttribute('aria-keyshortcuts', paused ? 'Enter' : 'X Escape')
   if (paused) {
     for (const setting of ['music', 'effects'] as const) {
       byId(setting).textContent = text[setting]
@@ -59,8 +69,8 @@ function renderRound(round: Round) {
   const { angle, power, phase, nudge } = round
   main.dataset.phase = phase
   main.dataset.nudged = String(Boolean(nudge))
-  byId('route').textContent = save.persistent ? text.route : text.temporary
-  byId('destination').textContent = text.destination
+  byId('route').textContent = save.persistent ? routeLabel(round.route) : text.temporary
+  byId('destination').textContent = text.routes[round.route].destination
   byId('pause').textContent = text.pause
   byId('angle-label').textContent = text.angle
   byId('power-label').textContent = text.power
@@ -69,7 +79,8 @@ function renderRound(round: Round) {
   byId('meter').style.setProperty('--power', `${power * 10}%`)
   const message = text.prompts[promptFor(round)]
   if (byId('prompt').textContent !== message) byId('prompt').textContent = message
-  byId('launch').textContent = text.launch[phase]
+  const last = round.route === routeIds.at(-1)
+  byId('launch').textContent = phase === 'delivered' && last ? text.menu : text.launch[phase]
   byId('retry').textContent = text.retry
   byId('launch').parentElement!.setAttribute('aria-disabled', String(phase === 'flight' && !!nudge))
   for (const [input, label] of Object.entries(text.directions)) {
@@ -80,10 +91,19 @@ function renderRound(round: Round) {
 function render() {
   const text = copy[state.profile.language]
   main.dataset.screen = state.screen
+  const id = 'round' in state ? state.round.route : state.selected
+  main.dataset.route = id
   document.documentElement.lang = state.profile.language
   document.title = `Correio Lunar | ${text.title}`
-  canvas.setAttribute('aria-label', 'round' in state ? text.scene : text.image)
+  const cover = !('round' in state) && id === 'aurora'
+  canvas.setAttribute('aria-label', cover ? text.image : text.routes[id].scene)
   byId('language').setAttribute('aria-label', text.language)
+  if ('round' in state) {
+    const hint = byId(state.screen === 'paused' ? 'pause-hint' : 'hint')
+    hint.hidden = !canHint(state.round)
+    hint.textContent = state.screen === 'paused' ? text.showArc : text.hint
+    hint.setAttribute('aria-pressed', String(state.hint))
+  }
   if (state.screen === 'play') renderRound(state.round)
   else renderMenu()
 }
@@ -101,11 +121,14 @@ function dispatch(action: Action, direction?: Direction) {
 }
 
 const clearInput = bindInput(() => state, dispatch)
-for (const setting of ['language', 'music', 'effects'] as const) {
-  byId(setting).onclick = event => {
+for (const [id, action] of [
+  ['language', 'language'], ['music', 'music'], ['effects', 'effects'],
+  ['prev-route', 'left'], ['next-route', 'right'], ['hint', 'hint'], ['pause-hint', 'hint'],
+] as const) {
+  byId(id).onclick = event => {
     // A pointer click shouldn't capture the next Enter shortcut.
-    if (event.detail > 0) byId(setting).blur()
-    dispatch(setting)
+    if (event.detail > 0) byId(id).blur()
+    dispatch(action)
   }
 }
 byId('guide').onclick = () => dispatch('guide')

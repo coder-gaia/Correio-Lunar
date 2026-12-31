@@ -1,7 +1,9 @@
-export type Direction = 'left' | 'right' | 'up' | 'down'
+import { ground, routes, type Direction, type Layout, type Point, type RouteId } from './routes.ts'
+
+export type { Direction, Point } from './routes.ts'
 export type Input = Direction | 'launch' | 'retry'
-export type Point = { x: number, y: number }
 export type Round = {
+  route: RouteId
   phase: 'aim' | 'flight' | 'miss' | 'delivered'
   angle: number
   power: number
@@ -10,11 +12,9 @@ export type Round = {
   ticks: number
   nudge: Point | null
   trace: readonly Point[]
-  miss: 'collision' | 'escape' | 'timeout' | null
+  miss: 'collision' | 'moon' | 'escape' | 'timeout' | null
 }
 
-export const launcher = { x: 38, y: 97 }
-export const pad = { left: 112, right: 143, y: 96 }
 export const flightLimit = 260
 const halfHeight = 3
 
@@ -22,18 +22,18 @@ const halfHeight = 3
 const gravity = 37 / 4096
 const impulse = 860 / 4096
 
-export function ready(angle = 50, power = 5): Round {
+export function ready(route: RouteId = 'aurora', angle = 50, power = 5): Round {
   return {
-    phase: 'aim', angle, power, parcel: launcher, velocity: { x: 0, y: 0 },
+    route, phase: 'aim', angle, power, parcel: routes[route].launcher, velocity: { x: 0, y: 0 },
     ticks: 0, nudge: null, trace: [], miss: null,
   }
 }
 
-function launch({ angle, power }: Round): Round {
+function launch({ route, angle, power }: Round): Round {
   const radians = angle * Math.PI / 180
   const speed = (0.475 + power * 0.07) * 4096
   return {
-    ...ready(angle, power), phase: 'flight', trace: [launcher],
+    ...ready(route, angle, power), phase: 'flight', trace: [routes[route].launcher],
     velocity: {
       x: Math.round(Math.cos(radians) * speed) / 4096,
       y: -Math.round(Math.sin(radians) * speed) / 4096,
@@ -57,10 +57,10 @@ export function control(round: Round, input: Input, direction: Direction = 'up')
   const { angle, power, phase } = round
   if (input === 'retry') {
     if (phase === 'aim') return round
-    return { ...ready(angle, power), trace: phase === 'miss' ? round.trace : [] }
+    return { ...ready(round.route, angle, power), trace: phase === 'miss' ? round.trace : [] }
   }
   if (phase === 'flight') return input === 'launch' ? nudge(round, direction) : round
-  if (phase === 'delivered') return input === 'launch' ? ready() : round
+  if (phase === 'delivered') return round
   if (input === 'launch') return launch(round)
 
   const aim = phase === 'miss' ? control(round, 'retry') : round
@@ -72,16 +72,19 @@ export function control(round: Round, input: Input, direction: Direction = 'up')
   }
 }
 
-// First solid pixel of each cliff column in aurora.png.
-function ground(x: number): number {
-  if (x <= 48) return 108
-  if (x <= 58) return 108 + Math.round((x - 48) ** 2 / 3)
-  if (x < 101) return Infinity
-  if (x < pad.left) return pad.y + Math.round((pad.left - x) ** 2 / 3)
-  return pad.y
+// Sample only the opening second. The player still chooses any mid-flight adjustment.
+export function openingArc(route: RouteId): readonly Point[] {
+  const { angle, power } = routes[route].winner
+  let shot = launch(ready(route, angle, power))
+  const points: Point[] = []
+  while (shot.phase === 'flight' && shot.ticks < 60) {
+    shot = tick(shot)
+    if (shot.ticks % 6 === 0) points.push(shot.parcel)
+  }
+  return points
 }
 
-export function tick(round: Round): Round {
+export function tick(round: Round, layout: Layout = routes[round.route]): Round {
   if (round.phase !== 'flight') return round
   const ticks = round.ticks + 1
   const velocity = { x: round.velocity.x, y: round.velocity.y + gravity }
@@ -92,7 +95,11 @@ export function tick(round: Round): Round {
   if (x < 0 || x >= 160 || parcel.y < 0 || parcel.y >= 144) {
     return { ...next, phase: 'miss', miss: 'escape' }
   }
-  if (parcel.y + halfHeight >= ground(x)) {
+  const { pad, moon } = layout
+  if (moon && (parcel.x - moon.x) ** 2 + (parcel.y - moon.y) ** 2 <= (moon.radius + halfHeight) ** 2) {
+    return { ...next, phase: 'miss', miss: 'moon' }
+  }
+  if (parcel.y + halfHeight >= ground(layout, x)) {
     // A side impact below the lip of the pad cannot count as a landing.
     if (x >= pad.left && x <= pad.right && velocity.y > 0 &&
         round.parcel.y + halfHeight < pad.y) {

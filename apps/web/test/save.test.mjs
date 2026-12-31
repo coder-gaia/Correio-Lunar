@@ -30,7 +30,8 @@ test('opening an empty store returns defaults without writing', () => {
 test('language, stamps and independent audio settings round-trip under the v1 key', () => {
   const store = storage()
   const save = openSave(() => store)
-  for (const profile of [{ ...defaults, effects: false }, delivered]) {
+  const complete = { ...delivered, completedRoutes: ['aurora', 'farol', 'mare'] }
+  for (const profile of [{ ...defaults, effects: false }, delivered, complete]) {
     save.write(profile)
     assert.deepEqual(JSON.parse(store.getItem(key)), { version: 1, ...profile })
     assert.deepEqual(store.writes, [key])

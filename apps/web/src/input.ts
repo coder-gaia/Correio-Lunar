@@ -47,10 +47,11 @@ export function bindInput(current: () => State, send: (action: Action, direction
       if (event.repeat) event.preventDefault()
       return
     }
-    if (!(code in bindings) && !['KeyL', 'Escape', 'Enter'].includes(code)) return
+    if (!(code in bindings) && !['KeyL', 'KeyH', 'Escape', 'Enter'].includes(code)) return
     event.preventDefault()
     if (event.repeat) return
     if (code === 'KeyL') send('language')
+    else if (code === 'KeyH') send('hint')
     else if (code in bindings) press(code, bindings[code])
     else if (current().screen === 'title' && code === 'Enter') send('launch')
     else if (current().screen === 'guide') send('back')

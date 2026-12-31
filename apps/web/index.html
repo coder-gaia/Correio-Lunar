@@ -43,7 +43,14 @@
           <canvas width="160" height="144" role="img"></canvas>
         </div>
         <section id="intro">
+          <div id="route-picker">
+            <button type="button" id="prev-route" aria-keyshortcuts="ArrowLeft">←</button>
+            <span id="selection" class="route"></span>
+            <button type="button" id="next-route" aria-keyshortcuts="ArrowRight">→</button>
+            <span id="completion" hidden></span>
+          </div>
           <div id="details" aria-live="polite"></div>
+          <button type="button" id="pause-hint" aria-keyshortcuts="H" hidden></button>
           <div id="audio">
             <button id="music" type="button" role="switch" aria-describedby="sound-note"></button>
             <button id="effects" type="button" role="switch" aria-describedby="sound-note"></button>
@@ -59,6 +66,7 @@
         <section id="game" aria-labelledby="destination">
           <div class="topline">
             <p class="route" id="route"></p>
+            <button id="hint" type="button" aria-keyshortcuts="H"></button>
             <button id="pause" type="button" aria-keyshortcuts="Enter Escape"></button>
           </div>
           <h2 id="destination"></h2>

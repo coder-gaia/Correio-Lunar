@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { initialState, pad, step, TICKS_PER_SECOND, update } from '../src/index.ts'
+import { initialState, routes, step, TICKS_PER_SECOND, update } from '../src/index.ts'
 import { flightLimit } from '../src/flight.ts'
 
 const aim = update(initialState, 'launch')
+const { pad } = routes.aurora
 
 function press(state, action, count) {
   for (let i = 0; i < count; i++) state = update(state, action)

@@ -4,7 +4,7 @@
 
 A delivery game set between moons, played in your browser. Aim at the flag, choose your launch power and use one mid-flight adjustment to land the parcel.
 
-**The first delivery is playable.** At Aurora Station, land the parcel on the striped pad across the gap. If you miss, a dotted trail shows the last attempt until you launch again. Two more routes are still in development.
+**All three routes are playable.** Learn to launch at Aurora Station, skim over the moon at Tidal Bend and use your nudge to clear the peak at Shadow Beacon. The lighthouse beam is part of the scenery.
 
 ## Run on Windows
 
@@ -23,20 +23,23 @@ Use the keyboard or tap the on-screen buttons.
 
 | Key | Action |
 | --- | --- |
-| ← / → | Raise or lower the angle |
+| ← / → | Choose a route on the title screen. While aiming, raise or lower the angle. |
 | ↑ / ↓ | Increase or decrease power |
 | Z | Launch. Release and tap again in flight to nudge up. Hold an arrow while tapping to nudge in that direction. |
 | X | Return to aiming with the same angle and power |
+| H | Toggle the hint while aiming, after a miss or while paused before launch |
 | Enter / Esc | Pause or resume |
 | L | Switch between Portuguese and English |
 
-After the **Delivered** stamp, press **Z** to replay with the initial settings. Switching tabs pauses the game and releases held controls. Choose **Resume** to continue the flight.
+The turquoise **Hint** dots show the first second of a possible throw. If you miss, gray dots trace your last attempt until you launch again. After the **Delivered** stamp, press **Z** to advance. After Shadow Beacon, **Z** returns to the title screen.
+
+Switching tabs pauses the game and releases held controls. Choose **Resume** to continue the flight.
 
 ## Local saves
 
 The browser saves stamps, language and separate music and effects preferences in `localStorage` under `correio-lunar:save:v1`. Both audio switches are on the pause screen. The game is still silent.
 
-Reloading returns you to the title screen with your stamps. It discards any flight in progress. Use the same browser and address, including the port. Clearing site data erases progress.
+Reloading returns you to the title screen with your stamps and the first unfinished route selected. It discards any flight in progress. Use the same browser and address, including the port. Clearing site data erases progress.
 
 If storage is blocked, full or contains invalid data, the game warns you that changes in this session will be lost on reload. You can keep playing.
 
@@ -47,7 +50,9 @@ npm.cmd run check
 npm.cmd run preview
 ```
 
-The first command tests navigation, animation, flight physics and saves, checks types and builds the static site in `apps/web/dist`. The second serves that build locally.
+The first command tests navigation, animation, flight and saves, verifies the routes, checks types and builds the static site in `apps/web/dist`. The second serves that build locally.
+
+Run `npm.cmd run verify:routes` to check just the routes. It tries 140 angle and power combinations per route, compares four variations using a fixed seed and replays the winning throws in the game engine. It also measures the timing window for the final nudge. The output contains spoilers.
 
 ## Structure
 
