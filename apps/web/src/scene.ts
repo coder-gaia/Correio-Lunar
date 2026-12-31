@@ -1,5 +1,5 @@
 import {
-  canHint, letterY, openingArc, routeIds, routes,
+  canHint, letterY, nudgeCue, openingArc, routeIds, routes,
   type Point, type Round, type RouteId, type State,
 } from '@correio-lunar/engine'
 import titleUrl from './art/title.png'
@@ -27,7 +27,11 @@ export async function createScene(canvas: HTMLCanvasElement) {
     [titleUrl, letterUrl, auroraUrl, mareUrl, farolUrl].map(load),
   )
   const backgrounds = { aurora, mare, farol }
-  const arcs = new Map(routeIds.map(id => [id, openingArc(id)]))
+  const arcs = new Map(routeIds.map(id => {
+    const { underpass } = routes[id]
+    const points = openingArc(id)
+    return [id, underpass ? points.concat(openingArc(id, underpass)) : points]
+  }))
   ctx.imageSmoothingEnabled = false
 
   function rect(color: string, x: number, y: number, w = 1, h = 1) {
@@ -55,7 +59,23 @@ export async function createScene(canvas: HTMLCanvasElement) {
     }
   }
 
-  function landscape(id: RouteId, frame: number) {
+  function gravityField(frame: number, parcel?: Point) {
+    const { x, y, fieldRadius, radius } = routes.mare.moon!
+    const active = parcel && (parcel.x - x) ** 2 + (parcel.y - y) ** 2 < fieldRadius ** 2
+    for (let i = 0; i < 80; i++) {
+      const angle = i * Math.PI / 40
+      const dx = Math.cos(angle)
+      const dy = Math.sin(angle)
+      rect(active ? aqua : '#538092', x + fieldRadius * dx, y + fieldRadius * dy)
+      if (i % 8 === 0) {
+        const distance = fieldRadius - 3 - ((frame + i * 3) % 80) / 80 * (fieldRadius - radius - 6)
+        rect(active ? '#599ba9' : '#35586c', x + (distance + 1) * dx, y + (distance + 1) * dy)
+        rect(active ? aqua : '#639fa8', x + distance * dx, y + distance * dy)
+      }
+    }
+  }
+
+  function landscape(id: RouteId, frame: number, parcel?: Point) {
     ctx.drawImage(backgrounds[id], 0, 0)
     if (id === 'farol') {
       // Project the rotating lamp onto the sky, behind the parcel and flag.
@@ -68,7 +88,10 @@ export async function createScene(canvas: HTMLCanvasElement) {
       ctx.globalAlpha = 1
       if (sweep < -0.9) sparkle({ x: 151, y: 43 }, 3, paper)
     }
-    if (id === 'mare' && frame % 96 < 24) sparkle({ x: 52, y: 100 }, 2, amber)
+    if (id === 'mare') {
+      gravityField(frame, parcel)
+      if (frame % 96 < 24) sparkle({ x: 52, y: 104 }, 2, amber)
+    }
     flag(id, frame)
   }
 
@@ -106,8 +129,8 @@ export async function createScene(canvas: HTMLCanvasElement) {
   }
 
   function route(round: Round, frame: number, hint: boolean) {
-    landscape(round.route, frame)
     const { phase, parcel, trace, nudge } = round
+    landscape(round.route, frame, phase === 'flight' ? parcel : undefined)
     for (const { x, y } of trace) {
       rect(ink, x - 1, y - 1, 3, 3)
       rect(phase === 'flight' ? paper : '#9ebdc1', x, y)
@@ -134,6 +157,15 @@ export async function createScene(canvas: HTMLCanvasElement) {
       return
     }
     if (phase === 'delivered') sparkle(parcel, 7 + Math.floor(frame / 8) % 5, amber)
+    if (hint && nudgeCue(round) === 'now') {
+      const { x, y } = parcel
+      rect(ink, x - 2, y - 12, 5, 7)
+      for (let i = 0; i <= 4; i++) {
+        rect(ink, x - i - 1, y - 15 + i, 2 * i + 3, 3)
+      }
+      rect(aqua, x - 1, y - 13, 3, 7)
+      for (let i = 0; i <= 4; i++) rect(aqua, x - i, y - 14 + i, 2 * i + 1, 1)
+    }
     envelope(parcel)
   }
 

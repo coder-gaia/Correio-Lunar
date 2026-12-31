@@ -15,7 +15,10 @@ export type Round = {
   miss: 'collision' | 'moon' | 'escape' | 'timeout' | null
 }
 
-export const flightLimit = 260
+export function flightLimit(route: RouteId): number {
+  return routes[route].timeLimit ?? 260
+}
+
 const halfHeight = 3
 
 // Velocities use binary fractions of a pixel per tick. Only launch needs trig.
@@ -31,7 +34,7 @@ export function ready(route: RouteId = 'aurora', angle = 50, power = 5): Round {
 
 function launch({ route, angle, power }: Round): Round {
   const radians = angle * Math.PI / 180
-  const speed = (0.475 + power * 0.07) * 4096
+  const speed = (0.475 + power * 0.07) * (routes[route].launchScale ?? 1) * 4096
   return {
     ...ready(route, angle, power), phase: 'flight', trace: [routes[route].launcher],
     velocity: {
@@ -73,8 +76,7 @@ export function control(round: Round, input: Input, direction: Direction = 'up')
 }
 
 // Sample only the opening second. The player still chooses any mid-flight adjustment.
-export function openingArc(route: RouteId): readonly Point[] {
-  const { angle, power } = routes[route].winner
+export function openingArc(route: RouteId, { angle, power } = routes[route].winner): readonly Point[] {
   let shot = launch(ready(route, angle, power))
   const points: Point[] = []
   while (shot.phase === 'flight' && shot.ticks < 60) {
@@ -84,10 +86,36 @@ export function openingArc(route: RouteId): readonly Point[] {
   return points
 }
 
+// At the edge of the field the radial force fades to zero. Quantize each
+// component just like launch velocity so a replay follows the same path.
+function accelerate(round: Round, moon: Layout['moon']): Point {
+  const { x, y } = round.velocity
+  if (!moon) return { x, y: y + gravity }
+  const dx = moon.x - round.parcel.x
+  const dy = moon.y - round.parcel.y
+  const distanceSquared = dx * dx + dy * dy
+  const strength = moon.pull * Math.max(0, 1 - distanceSquared / moon.fieldRadius ** 2)
+  return {
+    x: x + Math.round(dx * strength) / 4096,
+    y: y + gravity + Math.round(dy * strength) / 4096,
+  }
+}
+
+// The dark disc in the lighthouse sky is the timing marker for the suggested throw.
+export function nudgeCue(round: Round) {
+  if (round.route !== 'farol' || round.phase !== 'flight' || round.nudge) return null
+  const { angle, power } = routes.farol.winner
+  if (round.angle !== angle || round.power !== power) return null
+  const dx = round.parcel.x - 61
+  const dy = round.parcel.y - 29
+  if (dx ** 2 + dy ** 2 <= 18 ** 2) return 'now'
+  return dx < 0 ? 'wait' : 'late'
+}
+
 export function tick(round: Round, layout: Layout = routes[round.route]): Round {
   if (round.phase !== 'flight') return round
   const ticks = round.ticks + 1
-  const velocity = { x: round.velocity.x, y: round.velocity.y + gravity }
+  const velocity = accelerate(round, layout.moon)
   const parcel = { x: round.parcel.x + velocity.x, y: round.parcel.y + velocity.y }
   const trace = ticks % 7 === 0 ? [...round.trace, parcel] : round.trace
   const next = { ...round, ticks, velocity, parcel, trace }
@@ -107,6 +135,6 @@ export function tick(round: Round, layout: Layout = routes[round.route]): Round 
     }
     return { ...next, phase: 'miss', miss: 'collision' }
   }
-  if (ticks >= flightLimit) return { ...next, phase: 'miss', miss: 'timeout' }
+  if (ticks >= flightLimit(round.route)) return { ...next, phase: 'miss', miss: 'timeout' }
   return next
 }

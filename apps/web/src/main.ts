@@ -2,7 +2,7 @@ import '@fontsource-variable/space-grotesk'
 import '@fontsource/space-mono/latin-700.css'
 import './style.css'
 import {
-  canHint, routeIds, step, TICKS_PER_SECOND, title, update,
+  canHint, nudgeCue, routeIds, step, TICKS_PER_SECOND, title, update,
   type Action, type Direction, type Round, type RouteId, type State,
 } from '@correio-lunar/engine'
 import { copy, promptFor } from './copy'
@@ -64,7 +64,7 @@ function renderMenu() {
     <p class="tip">${text.tip}</p>`
 }
 
-function renderRound(round: Round) {
+function renderRound(round: Round, hint: boolean) {
   const text = copy[state.profile.language]
   const { angle, power, phase, nudge } = round
   main.dataset.phase = phase
@@ -77,7 +77,8 @@ function renderRound(round: Round) {
   byId('angle').textContent = `${angle}°`
   byId('power').textContent = `${power}/10`
   byId('meter').style.setProperty('--power', `${power * 10}%`)
-  const message = text.prompts[promptFor(round)]
+  main.dataset.cue = String(hint && nudgeCue(round) === 'now')
+  const message = promptFor(round, state.profile.language, hint)
   if (byId('prompt').textContent !== message) byId('prompt').textContent = message
   const last = round.route === routeIds.at(-1)
   byId('launch').textContent = phase === 'delivered' && last ? text.menu : text.launch[phase]
@@ -104,7 +105,7 @@ function render() {
     hint.textContent = state.screen === 'paused' ? text.showArc : text.hint
     hint.setAttribute('aria-pressed', String(state.hint))
   }
-  if (state.screen === 'play') renderRound(state.round)
+  if (state.screen === 'play') renderRound(state.round, state.hint)
   else renderMenu()
 }
 
@@ -155,8 +156,10 @@ async function start() {
       elapsed -= interval
       frame++
       const next = step(state)
-      // While the parcel moves, only the canvas changes.
-      transition(next, next.screen === 'play' && next.round.phase !== 'flight')
+      // Refresh the controls only at the edges of the cue or at the end of a flight.
+      const refresh = next.screen === 'play' && (next.round.phase !== 'flight' ||
+        (next.hint && state.screen === 'play' && nudgeCue(next.round) !== nudgeCue(state.round)))
+      transition(next, refresh)
     }
     const animationFrame = reduced.matches ? 0 : frame
     if (state !== lastDrawn || animationFrame !== lastFrame) {

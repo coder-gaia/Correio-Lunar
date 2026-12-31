@@ -31,7 +31,10 @@ Use the keyboard or tap the on-screen buttons.
 | Enter / Esc | Pause or resume |
 | L | Switch between Portuguese and English |
 
-The turquoise **Hint** dots show the first second of a possible throw. If you miss, gray dots trace your last attempt until you launch again. After the **Delivered** stamp, press **Z** to advance. After Shadow Beacon, **Z** returns to the title screen.
+The turquoise **Hint** dots show the start of a throw. If you miss, gray dots trace your last attempt until you launch again. After the **Delivered** stamp, press **Z** to advance. After Shadow Beacon, **Z** returns to the title screen.
+
+- At **Tidal Bend**, launches are 20% faster. Inside the dotted circle, gravity pulls the letter toward the moon's center. The hint shows two paths, over and under the moon. Both work without a nudge.
+- At **Shadow Beacon**, match the angle and power in the hint. Release **Z** after launch. When the arrow appears in the eclipse, tap **Z** again with no arrow keys held.
 
 Switching tabs pauses the game and releases held controls. Choose **Resume** to continue the flight.
 

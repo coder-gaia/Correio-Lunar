@@ -45,7 +45,7 @@ function survey(route, layout) {
   let first = nudge.tick
   let last = nudge.tick
   while (first > 0 && works(first - 1)) first--
-  while (last < flightLimit - 1 && works(last + 1)) last++
+  while (last < flightLimit(route) - 1 && works(last + 1)) last++
   const valid = delivered && !direct && first <= nudge.tick - 15 && last >= nudge.tick + 15
   return { direct, valid, first, last }
 }
@@ -55,6 +55,11 @@ for (const route of routeIds) {
   const { angle, power, nudge } = layout.winner
   const result = survey(route, layout)
   assert.ok(result.valid, `${route} failed its replay or timing check`)
+  if (layout.underpass) {
+    const { angle, power } = layout.underpass
+    assert.ok(replay(route, layout, layout.underpass), `${route} failed its lower approach`)
+    console.log(`${route} below the moon ${angle}° ${power}/10`)
+  }
   const alternatives = Array.from({ length: 4 }, () => survey(route, variation(layout)))
   const count = alternatives.filter(option => option.valid).length
   const timing = nudge ? `, ${nudge.direction} at tick ${nudge.tick} (window ${result.first}–${result.last})` : ''

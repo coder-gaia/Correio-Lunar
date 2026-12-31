@@ -31,7 +31,10 @@ Use o teclado ou toque nos botões da tela.
 | Enter / Esc | Pausar ou continuar |
 | L | Alternar entre português e inglês |
 
-Os pontos azuis da **Dica** mostram o primeiro segundo de um lançamento possível. Se errar, os pontos cinza marcam a última tentativa até o próximo lançamento. Depois do carimbo **Entregue**, pressione **Z** para avançar. Depois do farol, **Z** volta à tela inicial.
+Os pontos turquesa da **Dica** mostram o início do voo. Se errar, os pontos cinza marcam a última tentativa até o próximo lançamento. Depois do carimbo **Entregue**, pressione **Z** para avançar. Depois do farol, **Z** volta à tela inicial.
+
+- Na **Curva de Maré**, o lançamento é 20% mais rápido. Dentro do círculo pontilhado, a gravidade puxa a carta para o centro da lua. A dica mostra duas opções para passar por cima ou por baixo, ambas sem ajuste.
+- No **Farol da Sombra**, use o ângulo e a força da dica. Solte **Z** depois de lançar. Quando a seta aparecer no eclipse, toque em **Z** de novo sem segurar as setas.
 
 Se você mudar de aba, o jogo pausa e solta os controles. Use **Continuar** para retomar o voo.
 

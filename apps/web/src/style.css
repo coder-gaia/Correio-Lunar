@@ -291,6 +291,19 @@ kbd {
   transform: rotate(-3deg);
 }
 
+[data-cue="true"] #prompt {
+  background: #bee7dc;
+  color: #115960;
+  border-color: transparent;
+}
+[data-cue="true"] button[data-input="launch"] {
+  background: #115960;
+  border-color: #115960;
+  box-shadow: 0 4px #0c3c41;
+  outline: 3px solid #59b9ab;
+  outline-offset: 3px;
+}
+
 dl { margin: 22px 0; }
 dl div { flex: 1; }
 dl div + div { border-left: 1px solid var(--rule); padding-left: 22px; flex: 1.4; }

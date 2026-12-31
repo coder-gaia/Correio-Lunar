@@ -11,7 +11,7 @@ function press(state, action, count) {
   return state
 }
 
-function advance(state, ticks = flightLimit) {
+function advance(state, ticks = flightLimit(state.round.route)) {
   for (let i = 0; i < ticks; i++) state = step(state)
   return state
 }
@@ -74,7 +74,7 @@ test('a weak throw escapes below the gap', () => {
 
 test('a steep throw that stays on screen times out at the flight limit', () => {
   const high = press(press(aim, 'left', 6), 'up', 5)
-  const last = advance(update(high, 'launch'), flightLimit - 1)
+  const last = advance(update(high, 'launch'), flightLimit(high.round.route) - 1)
   assert.equal(last.round.phase, 'flight')
   const result = step(last)
   assert.equal(result.round.phase, 'miss')

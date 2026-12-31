@@ -6,12 +6,17 @@ export type Direction = 'left' | 'right' | 'up' | 'down'
 export type Layout = {
   launcher: Point
   pad: { left: number, right: number, y: number }
-  moon?: Point & { radius: number }
+  moon?: Point & { radius: number, fieldRadius: number, pull: number }
   spire?: Point
 }
 
+type Shot = { angle: number, power: number, nudge?: { tick: number, direction: Direction } }
+
 type Route = Layout & {
-  winner: { angle: number, power: number, nudge?: { tick: number, direction: Direction } }
+  winner: Shot
+  underpass?: Shot
+  launchScale?: number
+  timeLimit?: number
 }
 
 export const routes: Record<RouteId, Route> = {
@@ -23,13 +28,16 @@ export const routes: Record<RouteId, Route> = {
   mare: {
     launcher: { x: 27, y: 95 },
     pad: { left: 118, right: 143, y: 95 },
-    moon: { x: 79, y: 88, radius: 24 },
-    winner: { angle: 55, power: 8 },
+    moon: { x: 79, y: 64, radius: 24, fieldRadius: 48, pull: 4.5 },
+    launchScale: 1.2,
+    winner: { angle: 75, power: 9 },
+    underpass: { angle: 15, power: 1 },
   },
   farol: {
     launcher: { x: 24, y: 99 },
     pad: { left: 118, right: 142, y: 82 },
     spire: { x: 90, y: 39 },
+    timeLimit: 270,
     winner: { angle: 70, power: 10, nudge: { tick: 120, direction: 'up' } },
   },
 }

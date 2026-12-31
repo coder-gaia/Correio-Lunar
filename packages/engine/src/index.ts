@@ -1,7 +1,7 @@
 import { control, ready, tick, type Direction, type Input, type Round } from './flight.ts'
 import { routeIds, type RouteId } from './routes.ts'
 
-export { openingArc, type Point, type Direction, type Round, type Input } from './flight.ts'
+export { nudgeCue, openingArc, type Point, type Direction, type Round, type Input } from './flight.ts'
 export { routeIds, routes, type RouteId } from './routes.ts'
 export type Language = 'pt-BR' | 'en'
 export type Profile = {

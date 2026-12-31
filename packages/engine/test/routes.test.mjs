@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { initialState, openingArc, step, title, update } from '../src/index.ts'
+import { initialState, nudgeCue, openingArc, step, title, update } from '../src/index.ts'
+import { control, ready, tick } from '../src/flight.ts'
 import { ground, routeIds, routes } from '../src/routes.ts'
 
 function replay(route, { angle, power, nudge }, profile = initialState.profile) {
@@ -55,10 +56,61 @@ test('the moon blocks a throw that cleared Aurora', () => {
   assert.ok(distance >= radius && distance <= radius + 3)
 })
 
+test('the lunar field pulls inward on every side and leaves distant shots alone', () => {
+  const { x, y, fieldRadius } = routes.mare.moon
+  const shot = control(ready('mare'), 'launch')
+  assert.ok(shot.velocity.x > control(ready('aurora'), 'launch').velocity.x)
+  const velocity = (dx, dy) => tick({
+    ...shot, parcel: { x: x + dx, y: y + dy }, velocity: { x: 0, y: 0 },
+  }).velocity
+  const outside = velocity(0, -fieldRadius - 1)
+  assert.deepEqual(velocity(-fieldRadius, 0), outside)
+  assert.ok(velocity(-34, 0).x > 0)
+  assert.ok(velocity(34, 0).x < 0)
+  assert.ok(velocity(0, -34).y > outside.y)
+  assert.ok(velocity(0, 34).y < 0)
+})
+
+test('both Maré hints lead around the moon, with a visible upward bend on the low pass', () => {
+  const { moon, winner, underpass } = routes.mare
+  for (const shot of [winner, underpass]) {
+    const { round, opening } = replay('mare', shot)
+    assert.equal(round.phase, 'delivered')
+    assert.equal(round.nudge, null)
+    assert.deepEqual(openingArc('mare', shot), opening)
+    const crossing = round.trace.find(p => p.x >= moon.x)
+    if (shot === winner) {
+      assert.ok(crossing.y < moon.y - moon.radius)
+    } else {
+      assert.ok(crossing.y > moon.y + moon.radius)
+      assert.ok(round.trace.some(p => p.x > crossing.x && p.y < crossing.y - 15))
+    }
+  }
+})
+
+test('every frame of the eclipse cue accepts a single upward tap', () => {
+  const { angle, power } = routes.farol.winner
+  let round = control(ready('farol', angle, power), 'launch')
+  assert.equal(nudgeCue(round), 'wait')
+  let frames = 0
+  while (round.phase === 'flight') {
+    if (nudgeCue(round) === 'now') {
+      let adjusted = control(round, 'launch')
+      assert.equal(nudgeCue(adjusted), null)
+      while (adjusted.phase === 'flight') adjusted = tick(adjusted)
+      assert.equal(adjusted.phase, 'delivered')
+      frames++
+    }
+    round = tick(round)
+  }
+  assert.ok(frames >= 60)
+  assert.equal(nudgeCue(round), null)
+})
+
 test('the last approach needs a nudge, with room for an early or late tap', () => {
   const { angle, power, nudge } = routes.farol.winner
   assert.equal(replay('farol', { angle, power }).round.miss, 'collision')
-  for (const tick of [nudge.tick - 15, nudge.tick + 15]) {
+  for (const tick of [30, nudge.tick - 15, nudge.tick + 15]) {
     const { round } = replay('farol', { angle, power, nudge: { ...nudge, tick } })
     assert.equal(round.phase, 'delivered')
   }
