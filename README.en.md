@@ -2,6 +2,8 @@
 
 # Correio Lunar
 
+**[Play in your browser](https://lunar.alexandregaia.me/)**
+
 Three deliveries between moons, one nudge per flight. Aim at the flag, choose your launch power and land the letter on the platform. Play in your browser with a keyboard or touch controls.
 
 ![A letter curves over the moon toward the flag at Tidal Bend. The controls on the right show the angle, power and nudge button.](docs/tidal-bend.png)

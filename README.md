@@ -2,6 +2,8 @@
 
 # Correio Lunar
 
+**[Jogar no navegador](https://lunar.alexandregaia.me/)**
+
 Três entregas entre luas, um ajuste por voo. Mire na bandeira, escolha a força do lançamento e leve a carta até a plataforma. Jogue direto no navegador, com o teclado ou por toque.
 
 ![Na Curva de Maré, uma carta passa por cima da lua em direção à bandeira. À direita estão os controles de ângulo, força e ajuste.](docs/curva-de-mare.png)
